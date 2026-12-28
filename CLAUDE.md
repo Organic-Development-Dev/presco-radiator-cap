@@ -11,8 +11,8 @@ Website for Presco Radiator Caps: an enquiry-only product catalogue (no cart/che
 Use Node 24 (`.nvmrc`). On this machine: `export PATH=/opt/homebrew/opt/node@24/bin:$PATH` (the default `node` is 23).
 - `npm run dev` / `npm run build`
 - `npm run lint`, `npm run typecheck`, `npm test`
-- `npm run migrate -- --dry-run` (safe) / `npm run migrate` (writes to Sanity)
-- `npm run seed` — after a migration: moves menus, contact details, homepage sections etc. into Sanity and tidies SEO data. Only fills empty fields, safe to re-run.
+- `npm run migrate -- --dry-run` (safe) / `npm run migrate` (adds documents that don't exist yet; never re-creates anything whose old address has a Studio redirect, i.e. merged or deleted) / `--overwrite` (replaces existing documents, losing Studio edits: deliberate re-imports only). Logic in `scripts/lib/safe-write.ts`.
+- `npm run seed` — one-off after the first migration (menus, contact details, homepage sections, SEO tidy-up). Production is already seeded, so it refuses to run without `--force`; a forced re-run can bring back menu links, labels and documents editors removed.
 - `npm run typegen`
 
 ## Architecture
