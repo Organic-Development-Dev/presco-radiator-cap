@@ -16,7 +16,7 @@ Use Node 24 (`.nvmrc`). On this machine: `export PATH=/opt/homebrew/opt/node@24/
 - `npm run typegen`
 
 ## Architecture
-- `app/(site)/` public routes; `app/studio/[[...tool]]` Studio; `app/api/revalidate` Sanity webhook; `app/actions/forms.ts` server actions (enquiry/contact -> Sanity + Resend email; newsletter -> Mailchimp).
+- `app/(site)/` public routes; `app/studio/[[...tool]]` Studio; `app/api/revalidate` Sanity webhook; `app/actions/forms.ts` server actions (enquiry/contact -> Sanity + Resend email; newsletter -> Mailchimp). Enquiries are saved under `private.enquiry.<uuid>` IDs (`lib/enquiry.ts`): the production dataset is public (the site reads it without a token), and Sanity hides dotted IDs from anonymous reads. Never create documents with personal data under a root ID.
 - Data fetching: server components call `sanityFetch({ query, params, tags })` (`sanity/lib/fetch.ts`). Results are cached with tags = document `_type`; the webhook revalidates by tag. Always pass the right tags.
 - GROQ queries live in `sanity/lib/queries.ts` (wrapped in `defineQuery`). Run `npm run typegen` after changing a query or schema: it regenerates `sanity.types.ts` (committed), `sanityFetch` infers its result type from the query, and `lib/types.ts` only aliases generated types. Don't hand-write query result types or pass type arguments to `sanityFetch`.
 - Schemas in `sanity/schemaTypes/` (homePage, product, productCategory, page, post, applicationGuide, localePage, testimonial, teamMember, siteSettings, redirect, enquiry; objects blockContent, seo, navLink/menuItem/footerColumn/heroSlide). If you change `blockContent`, update the compiled copy in the migration script too.
