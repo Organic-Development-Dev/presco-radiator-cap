@@ -66,33 +66,38 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
     return { status: "error", message: "Spam check failed. Please try again.", values: echo(formData) };
   }
 
-  const results = await Promise.allSettled([
-    process.env.SANITY_API_WRITE_TOKEN
-      ? writeClient.create({
-          // Private ID: never readable through the public API (see lib/enquiry.ts)
-          _id: newEnquiryId(),
-          _type: "enquiry",
-          kind: data.kind,
-          name: data.name,
-          email: data.email,
-          phone: data.phone || undefined,
-          company: data.company || undefined,
-          enquiryType: data.enquiryType || undefined,
-          message: data.message,
-          submittedAt: new Date().toISOString(),
-          ...(data.productId ? { product: { _type: "reference", _ref: data.productId, _weak: true } } : {}),
-        })
-      : Promise.resolve(null),
-    sendEmail(data),
-  ]);
+  const results = await Promise.allSettled([saveEnquiry(data), sendEmail(data)]);
 
   const failures = results.filter((r) => r.status === "rejected");
   failures.forEach((f) => console.error("Enquiry delivery failed:", (f as PromiseRejectedResult).reason));
-  // Only fail if nothing got through.
+  // Only fail if nothing got through. A channel that isn't configured counts as a failure in
+  // production (both helpers throw), so a missing token can never pass for a delivery.
   if (failures.length === results.length) {
     return { status: "error", message: "Sorry, something went wrong. Please email or call us instead.", values: echo(formData) };
   }
   return { status: "success", message: "Thanks — your message has been sent. We'll be in touch shortly." };
+}
+
+/** Saves the enquiry in Sanity under a private ID (see lib/enquiry.ts). */
+async function saveEnquiry(data: z.infer<typeof enquirySchema>) {
+  if (!process.env.SANITY_API_WRITE_TOKEN) {
+    if (process.env.NODE_ENV === "production") throw new Error("Sanity write token is not configured");
+    console.info("[dev] Enquiry not saved (SANITY_API_WRITE_TOKEN not set)");
+    return;
+  }
+  await writeClient.create({
+    _id: newEnquiryId(),
+    _type: "enquiry",
+    kind: data.kind,
+    name: data.name,
+    email: data.email,
+    phone: data.phone || undefined,
+    company: data.company || undefined,
+    enquiryType: data.enquiryType || undefined,
+    message: data.message,
+    submittedAt: new Date().toISOString(),
+    ...(data.productId ? { product: { _type: "reference", _ref: data.productId, _weak: true } } : {}),
+  });
 }
 
 async function sendEmail(data: z.infer<typeof enquirySchema>) {
