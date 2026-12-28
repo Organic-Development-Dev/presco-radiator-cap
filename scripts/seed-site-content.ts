@@ -6,19 +6,27 @@
  *   npm run seed            # write
  *   npm run seed -- --dry-run
  *
- * Safe to re-run: fields that already have a value are left alone (setIfMissing),
- * so edits made in the Studio are never overwritten.
+ * It has already been run on production. A second run would bring back things editors have
+ * since removed (menu links, vehicle labels, deleted testimonials/guides/redirects), so it refuses
+ * to run once the site has been seeded unless you pass --force. Most steps only fill empty
+ * fields; the few that replace values only touch text that is still the WordPress original.
+ *
+ *   npm run seed -- --force   # deliberately re-run on an already seeded dataset
  */
 import { createReadStream, readFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@sanity/client";
 import { config as loadEnv } from "dotenv";
 import { tidyLabel } from "../lib/text";
+import { isAutoCopiedDescription } from "./lib/safe-write";
 
 loadEnv({ path: ".env.local" });
 loadEnv({ path: ".env" });
 
 const DRY_RUN = process.argv.includes("--dry-run");
+const FORCE = process.argv.includes("--force");
+/** Private marker written after a successful run (not readable through the public API). */
+const SEED_MARKER_ID = "private.seedState";
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const token = process.env.SANITY_API_WRITE_TOKEN;
 if (!projectId || !token) throw new Error("Set NEXT_PUBLIC_SANITY_PROJECT_ID and SANITY_API_WRITE_TOKEN in .env.local");
@@ -57,6 +65,17 @@ async function findOrUploadImage(file: string, filename: string) {
 const log = (msg: string) => console.log(`${DRY_RUN ? "[dry run] " : ""}${msg}`);
 
 async function main() {
+  const state = await sanity.fetch<{ marker: string | null; menus: boolean }>(
+    `{ "marker": *[_id == $marker][0].seededAt, "menus": defined(*[_id == "siteSettings"][0].mainMenu) }`,
+    { marker: SEED_MARKER_ID },
+  );
+  if ((state.marker || state.menus) && !FORCE && !DRY_RUN) {
+    throw new Error(
+      `This dataset has already been seeded${state.marker ? ` (${state.marker})` : ""}. Re-running can bring back ` +
+        "content editors removed. Use --dry-run to see what it would do, or --force to run it anyway.",
+    );
+  }
+
   const categoryIds = Object.fromEntries(
     (await sanity.fetch<{ _id: string; slug: string }[]>(`*[_type == "productCategory"]{ _id, "slug": slug.current }`)).map(
       (c) => [c.slug, c._id],
@@ -136,9 +155,10 @@ async function main() {
     const set: Record<string, unknown> = {};
     // Only replace titles that are still the WordPress originals.
     if (fix.title && ["Contact", "PRIVACY POLICY", "Terms and conditions"].includes(page.title)) set.title = fix.title;
-    // Replace WordPress's auto-excerpt descriptions (long, or ending in "[…]").
+    // Replace only WordPress's auto-excerpt descriptions (ending in "[…]" or "- Presco Radiator Caps"),
+    // never one written in the Studio, however long.
     const current = page.seo?.description ?? "";
-    if (!current || current.length > 160 || current.includes("[…]")) set["seo.description"] = fix.description;
+    if (!current || current.includes("[…]") || / - Presco Radiator Caps$/.test(current)) set["seo.description"] = fix.description;
     tx.patch(page._id, (p) => {
       p = p.setIfMissing({ seo: { _type: "seo" } });
       if (fix.intro) p = p.setIfMissing({ intro: fix.intro });
@@ -383,8 +403,11 @@ async function main() {
   for (const [slug, noun] of Object.entries(categoryNouns)) {
     if (categoryIds[slug]) tx.patch(categoryIds[slug], (p) => p.setIfMissing({ productNoun: noun }));
   }
-  if (categoryIds["reservior-caps"]) {
-    tx.patch(categoryIds["reservior-caps"], (p) => p.set({ title: "Reservoir Caps" }));
+  // Fix the WordPress typo, but leave the title alone if it has been renamed since.
+  const reservoir = categoryIds["reservior-caps"];
+  if (reservoir) {
+    const title = await sanity.fetch<string | null>(`*[_id == $id][0].title`, { id: reservoir });
+    if (title && /reservior/i.test(title)) tx.patch(reservoir, (p) => p.set({ title: "Reservoir Caps" }));
   }
 
   // -------------------------------------------------------------------------
@@ -421,10 +444,11 @@ async function main() {
       title: string;
       partType?: string[];
       seo?: { description?: string };
+      summaryText?: string;
       images?: { _key: string; alt?: string }[];
       categorySlugs?: { slug: string; isChild: boolean }[];
     }[]
-  >(`*[_type == "product"]{ _id, title, partType, seo, images[]{ _key, alt }, "categorySlugs": categories[]->{ "slug": slug.current, "isChild": defined(parent) } }`);
+  >(`*[_type == "product"]{ _id, title, partType, seo, "summaryText": pt::text(summary), images[]{ _key, alt }, "categorySlugs": categories[]->{ "slug": slug.current, "isChild": defined(parent) } }`);
   let altFixes = 0;
   let seoFixes = 0;
   for (const product of products) {
@@ -438,8 +462,9 @@ async function main() {
         altFixes++;
       }
     }
-    // WooCommerce had no hand-written meta descriptions; these are copies of the short description.
-    const unset = product.seo?.description ? ["seo.description"] : [];
+    // WooCommerce had no hand-written meta descriptions, only copies of the short description.
+    // Remove those copies, never a description written in the Studio.
+    const unset = isAutoCopiedDescription(product.seo?.description, product.summaryText) ? ["seo.description"] : [];
     if (unset.length) seoFixes++;
     if (Object.keys(set).length || unset.length) tx.patch(product._id, (p) => p.set(set).unset(unset));
   }
@@ -727,6 +752,7 @@ async function main() {
 
   log(`${tx.toJSON().length} mutations (${altFixes} image alt texts, ${seoFixes} product descriptions removed)`);
   if (!DRY_RUN) {
+    tx.createOrReplace({ _id: SEED_MARKER_ID, _type: "seedState", seededAt: new Date().toISOString() });
     await tx.commit();
     log("Done.");
   }

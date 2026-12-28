@@ -1,11 +1,18 @@
 /**
  * One-off migration: WordPress / WooCommerce  ->  Sanity.
  *
- * Safe to re-run: every document gets a deterministic _id (e.g. "product-wp-7314")
- * and is written with createOrReplace; images are de-duplicated by their WordPress URL.
+ * Every document gets a deterministic _id (e.g. "product-wp-7314"); images are de-duplicated by
+ * their WordPress URL.
+ *
+ * The site is live and edited in the Studio, so by default a run only ADDS documents that don't
+ * exist yet; existing ones are left alone. Products, posts, pages and categories whose old address
+ * now has a Studio redirect (merged duplicates, deleted placeholders) are never re-created.
+ * --overwrite replaces existing documents with the WordPress version, losing every Studio edit
+ * to them: only for a deliberate re-import.
  *
  *   npm run migrate -- --dry-run     # fetch + convert only, writes scripts/.cache/*.json
- *   npm run migrate                  # write to Sanity (needs SANITY_API_WRITE_TOKEN)
+ *   npm run migrate                  # add missing documents to Sanity (needs SANITY_API_WRITE_TOKEN)
+ *   npm run migrate -- --overwrite   # also replace existing documents (destructive)
  *   npm run migrate -- --only=posts  # products | categories | pages | posts
  *
  * Reads .env.local (Sanity) and .env (WordPress / WooCommerce keys).
@@ -20,12 +27,14 @@ import { config as loadEnv } from "dotenv";
 import { JSDOM } from "jsdom";
 import pLimit from "p-limit";
 import { tidyLabel } from "../lib/text";
+import { planWrites, type Doc as SafeDoc } from "./lib/safe-write";
 
 loadEnv({ path: ".env.local" });
 loadEnv({ path: ".env" });
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
+const OVERWRITE = args.includes("--overwrite");
 const ONLY = args.find((a) => a.startsWith("--only="))?.split("=")[1];
 const CACHE_DIR = path.join("scripts", ".cache");
 
@@ -435,7 +444,7 @@ const seoFrom = (y?: { title?: string; description?: string; og_description?: st
 // Migrations
 // ---------------------------------------------------------------------------
 
-type Doc = { _id: string; _type: string; [k: string]: unknown };
+type Doc = SafeDoc;
 type Patch = { id: string; set: Record<string, unknown> };
 
 const ref = (id: string) => ({ _type: "reference", _ref: id, _key: key() });
@@ -537,9 +546,10 @@ async function migratePages(): Promise<Doc[]> {
       const intro = await toBlocks(wpPage.content.rendered);
       if (sanity && intro) {
         await sanity.createIfNotExists({ _id: "homePage", _type: "homePage" });
-        await sanity.patch("homePage").set({ intro: clean(intro) }).commit();
+        const patch = sanity.patch("homePage");
+        await (OVERWRITE ? patch.set({ intro: clean(intro) }) : patch.setIfMissing({ intro: clean(intro) })).commit();
       }
-      console.log(`  home -> homePage.intro (${intro?.length ?? 0} blocks)`);
+      console.log(`  home -> homePage.intro (${intro?.length ?? 0} blocks${OVERWRITE ? "" : ", only if empty"})`);
       return;
     }
     docs.push({
@@ -607,19 +617,50 @@ async function migratePosts(): Promise<Doc[]> {
 // Write
 // ---------------------------------------------------------------------------
 
-/** Strip undefined values so createOrReplace doesn't choke. */
+/** Strip undefined values so Sanity doesn't choke. */
 const clean = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** IDs already in the dataset (published or draft) and the Studio's redirect sources. */
+let existingIds = new Set<string>();
+let redirectFroms = new Set<string>();
+/** Documents written by this run: only these get the reference patches (parents, related products). */
+const writtenIds = new Set<string>();
+
+async function loadExisting() {
+  if (!sanity) return;
+  const ids = await sanity.fetch<string[]>(
+    `*[_type in ["product", "productCategory", "page", "post"]]._id`,
+    {},
+    { perspective: "raw" },
+  );
+  existingIds = new Set(ids.map((id) => id.replace(/^drafts\./, "")));
+  redirectFroms = new Set(await sanity.fetch<string[]>(`*[_type == "redirect" && defined(from)].from`));
+  console.log(`  ${existingIds.size} documents already in Sanity, ${redirectFroms.size} redirects`);
+}
 
 async function write(docs: Doc[], patches: Patch[] = []) {
   if (!sanity) return;
-  for (let i = 0; i < docs.length; i += 50) {
+  const plan = planWrites(docs, existingIds, redirectFroms, OVERWRITE);
+  if (docs.length) {
+    console.log(
+      `  write: ${plan.create.length} new, ${plan.replace.length} replaced, ${plan.kept.length} kept as edited, ` +
+        `${plan.skipped.length} skipped (old address redirects)`,
+    );
+  }
+  const toWrite = [...plan.create.map((doc) => ({ doc, replace: false })), ...plan.replace.map((doc) => ({ doc, replace: true }))];
+  for (let i = 0; i < toWrite.length; i += 50) {
     const tx = sanity.transaction();
-    for (const doc of docs.slice(i, i + 50)) tx.createOrReplace(clean(doc));
+    for (const { doc, replace } of toWrite.slice(i, i + 50)) {
+      if (replace) tx.createOrReplace(clean(doc));
+      else tx.createIfNotExists(clean(doc));
+      writtenIds.add(doc._id);
+    }
     await tx.commit({ visibility: "async" });
   }
-  for (let i = 0; i < patches.length; i += 100) {
+  const ownPatches = patches.filter((p) => writtenIds.has(p.id));
+  for (let i = 0; i < ownPatches.length; i += 100) {
     const tx = sanity.transaction();
-    for (const p of patches.slice(i, i + 100)) tx.patch(p.id, (patch) => patch.set(clean(p.set)));
+    for (const p of ownPatches.slice(i, i + 100)) tx.patch(p.id, (patch) => patch.set(clean(p.set)));
     await tx.commit({ visibility: "async" });
   }
 }
@@ -628,6 +669,8 @@ async function main() {
   console.log(`${DRY_RUN ? "[dry run] " : ""}Migrating from ${WP_URL}`);
   await mkdir(CACHE_DIR, { recursive: true });
   await loadExistingAssets();
+  await loadExisting();
+  if (sanity && OVERWRITE) console.warn("  --overwrite: existing documents will be REPLACED, losing their Studio edits");
 
   const run = (name: string) => !ONLY || ONLY === name;
   const all: Doc[] = [];
