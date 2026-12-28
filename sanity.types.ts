@@ -252,6 +252,15 @@ export type Enquiry = {
   message?: string;
   product?: ProductReference;
   submittedAt?: string;
+  source?: {
+    channel?: string;
+    page?: string;
+    previousPage?: string;
+    referrerHost?: string;
+    campaign?: string;
+    medium?: string;
+    country?: string;
+  };
 };
 
 export type Redirect = {

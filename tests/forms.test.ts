@@ -4,7 +4,7 @@ const create = vi.fn();
 const send = vi.fn();
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-ipcountry": "de" }) }));
 vi.mock("@/lib/server/turnstile", () => ({ verifyTurnstile: async () => true }));
 vi.mock("@/lib/server/writeClient", () => ({ writeClient: { create } }));
 vi.mock("resend", () => ({
@@ -21,6 +21,8 @@ function form() {
   fd.set("name", "Test Person");
   fd.set("email", "test@example.com");
   fd.set("message", "Hello");
+  fd.set("src_page", "/product/pag888/");
+  fd.set("src_referrer", "https://www.google.de/search?q=private");
   return fd;
 }
 
@@ -49,6 +51,13 @@ describe("submitEnquiry delivery", () => {
     expect(res.status).toBe("success");
     expect(create.mock.calls[0][0]._id).toMatch(/^private\.enquiry\./);
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("saves and emails where the visitor came from", async () => {
+    await submitEnquiry({ status: "idle" }, form());
+    expect(create.mock.calls[0][0].source).toMatchObject({ channel: "Google search", page: "/product/pag888/", referrerHost: "google.de", country: "DE" });
+    expect(send.mock.calls[0][0].html).toContain("Google search → /product/pag888/ (DE)");
+    expect(send.mock.calls[0][0].html).not.toContain("private");
   });
 
   it("succeeds when only one channel works", async () => {

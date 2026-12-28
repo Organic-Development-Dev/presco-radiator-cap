@@ -1,14 +1,14 @@
-import { GoogleTagManager } from "@next/third-parties/google";
+import { CookieConsent } from "@/components/consent/CookieConsent";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+/** GA4 measurement ID; Google loads only after the visitor accepts the cookie banner. */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {GTM_ID && <GoogleTagManager gtmId={GTM_ID} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-page focus:p-3">
         Skip to content
       </a>
@@ -18,6 +18,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </main>
       <Footer />
       <ServiceWorker />
+      <CookieConsent gaId={GA_ID} />
     </>
   );
 }

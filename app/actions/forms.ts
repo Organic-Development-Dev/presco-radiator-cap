@@ -6,7 +6,9 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { verifyTurnstile } from "@/lib/server/turnstile";
 import { writeClient } from "@/lib/server/writeClient";
+import { describeSource, enquirySource, type EnquirySource } from "@/lib/attribution";
 import { ENQUIRY_TYPES, newEnquiryId } from "@/lib/enquiry";
+import { SITE_URL } from "@/lib/site";
 
 export type FormState = {
   status: "idle" | "success" | "error";
@@ -61,12 +63,23 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const source = enquirySource(
+    {
+      page: formData.get("src_page"),
+      referrer: formData.get("src_referrer"),
+      utmSource: formData.get("utm_source"),
+      utmMedium: formData.get("utm_medium"),
+      utmCampaign: formData.get("utm_campaign"),
+    },
+    // Behind Cloudflare the visitor's country is cf-ipcountry; Vercel's header is the fallback.
+    { siteHost: new URL(SITE_URL).hostname, country: h.get("cf-ipcountry") ?? h.get("x-vercel-ip-country") },
+  );
   const human = await verifyTurnstile(formData.get("cf-turnstile-response")?.toString(), ip);
   if (!human) {
     return { status: "error", message: "Spam check failed. Please try again.", values: echo(formData) };
   }
 
-  const results = await Promise.allSettled([saveEnquiry(data), sendEmail(data)]);
+  const results = await Promise.allSettled([saveEnquiry(data, source), sendEmail(data, source)]);
 
   const failures = results.filter((r) => r.status === "rejected");
   failures.forEach((f) => console.error("Enquiry delivery failed:", (f as PromiseRejectedResult).reason));
@@ -79,7 +92,7 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
 }
 
 /** Saves the enquiry in Sanity under a private ID (see lib/enquiry.ts). */
-async function saveEnquiry(data: z.infer<typeof enquirySchema>) {
+async function saveEnquiry(data: z.infer<typeof enquirySchema>, source: EnquirySource) {
   if (!process.env.SANITY_API_WRITE_TOKEN) {
     if (process.env.NODE_ENV === "production") throw new Error("Sanity write token is not configured");
     console.info("[dev] Enquiry not saved (SANITY_API_WRITE_TOKEN not set)");
@@ -96,11 +109,12 @@ async function saveEnquiry(data: z.infer<typeof enquirySchema>) {
     enquiryType: data.enquiryType || undefined,
     message: data.message,
     submittedAt: new Date().toISOString(),
+    source,
     ...(data.productId ? { product: { _type: "reference", _ref: data.productId, _weak: true } } : {}),
   });
 }
 
-async function sendEmail(data: z.infer<typeof enquirySchema>) {
+async function sendEmail(data: z.infer<typeof enquirySchema>, source?: EnquirySource) {
   const { RESEND_API_KEY, ENQUIRY_TO_EMAIL, ENQUIRY_FROM_EMAIL } = process.env;
   if (!RESEND_API_KEY || !ENQUIRY_TO_EMAIL || !ENQUIRY_FROM_EMAIL) {
     if (process.env.NODE_ENV === "production") throw new Error("Email is not configured");
@@ -116,6 +130,7 @@ async function sendEmail(data: z.infer<typeof enquirySchema>) {
     ["Company", data.company],
     ["Enquiry type", data.enquiryType],
     ["Product", data.productTitle],
+    ["Came from", describeSource(source)],
   ];
   const html = `<h2>${escapeHtml(label)}</h2><table>${rows
     .filter(([, v]) => v)

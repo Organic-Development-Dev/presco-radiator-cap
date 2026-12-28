@@ -25,13 +25,28 @@ export const enquiry = defineType({
     defineField({ name: "message", type: "text" }),
     defineField({ name: "product", type: "reference", to: [{ type: "product" }] }),
     defineField({ name: "submittedAt", type: "datetime" }),
+    defineField({
+      name: "source",
+      title: "Came from",
+      type: "object",
+      description: "Where the visitor came from (no cookies): see lib/attribution.ts.",
+      fields: [
+        defineField({ name: "channel", type: "string", description: "e.g. Google search, LinkedIn, Email campaign, Direct" }),
+        defineField({ name: "page", title: "Page sent from", type: "string" }),
+        defineField({ name: "previousPage", title: "Previous page on this site", type: "string" }),
+        defineField({ name: "referrerHost", title: "Referring website", type: "string" }),
+        defineField({ name: "campaign", type: "string" }),
+        defineField({ name: "medium", type: "string" }),
+        defineField({ name: "country", type: "string" }),
+      ],
+    }),
   ],
   orderings: [{ title: "Newest first", name: "newest", by: [{ field: "submittedAt", direction: "desc" }] }],
   preview: {
-    select: { name: "name", kind: "kind", product: "product.title", date: "submittedAt" },
-    prepare: ({ name, kind, product, date }) => ({
+    select: { name: "name", kind: "kind", product: "product.title", date: "submittedAt", channel: "source.channel" },
+    prepare: ({ name, kind, product, date, channel }) => ({
       title: `${name ?? "Unknown"}${product ? ` — ${product}` : ""}`,
-      subtitle: `${kind ?? ""} · ${date ? new Date(date).toLocaleString("en-GB") : ""}`,
+      subtitle: [kind, date ? new Date(date).toLocaleString("en-GB") : "", channel].filter(Boolean).join(" · "),
     }),
   },
 });
