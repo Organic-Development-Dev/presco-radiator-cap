@@ -1,7 +1,10 @@
 import { defineField, defineType } from "sanity";
 import { EnvelopeIcon } from "@sanity/icons/Envelope";
 
-/** Written by the contact / enquiry forms. Read-only in the Studio. */
+/**
+ * Written by the contact / enquiry forms. Read-only in the Studio.
+ * Stored under private `private.enquiry.<uuid>` IDs so the public API never serves them (lib/enquiry.ts).
+ */
 export const enquiry = defineType({
   name: "enquiry",
   title: "Enquiry",

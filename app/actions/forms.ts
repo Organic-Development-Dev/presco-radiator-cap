@@ -6,7 +6,7 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { verifyTurnstile } from "@/lib/server/turnstile";
 import { writeClient } from "@/lib/server/writeClient";
-import { ENQUIRY_TYPES } from "@/lib/enquiry";
+import { ENQUIRY_TYPES, newEnquiryId } from "@/lib/enquiry";
 
 export type FormState = {
   status: "idle" | "success" | "error";
@@ -42,7 +42,7 @@ const escapeHtml = (s: string) =>
 
 /**
  * Contact form, product "Enquire Now" and "Order Now".
- * Validates, checks Turnstile, saves an `enquiry` document in Sanity and emails the sales inbox.
+ * Validates, checks Turnstile, saves a private `enquiry` document in Sanity and emails the sales inbox.
  */
 export async function submitEnquiry(_prev: FormState, formData: FormData): Promise<FormState> {
   // Honeypot: real users never fill this hidden field.
@@ -69,6 +69,8 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
   const results = await Promise.allSettled([
     process.env.SANITY_API_WRITE_TOKEN
       ? writeClient.create({
+          // Private ID: never readable through the public API (see lib/enquiry.ts)
+          _id: newEnquiryId(),
           _type: "enquiry",
           kind: data.kind,
           name: data.name,
