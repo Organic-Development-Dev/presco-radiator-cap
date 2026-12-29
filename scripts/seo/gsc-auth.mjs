@@ -3,7 +3,7 @@
  *
  *   node scripts/seo/gsc-auth.mjs        prints a Google sign-in link, then waits for the redirect
  *
- * Needs ~/.config/presco/gsc-oauth-client.json ({client_id, client_secret} of the "Presco SEO report
+ * Needs ~/.config/presco/gsc-oauth-client.json (the JSON downloaded for the "Presco SEO report
  * script" desktop client). Writes ~/.config/presco/gsc-oauth-token.json (owner-only). Never commit either.
  */
 import crypto from 'node:crypto'
@@ -14,7 +14,9 @@ import path from 'node:path'
 
 const DIR = path.join(os.homedir(), '.config/presco')
 fs.mkdirSync(DIR, {recursive: true, mode: 0o700})
-const client = JSON.parse(fs.readFileSync(path.join(DIR, 'gsc-oauth-client.json'), 'utf8'))
+// Google's downloaded client file wraps the details in "installed"; a plain {client_id, client_secret} also works
+const raw = JSON.parse(fs.readFileSync(path.join(DIR, 'gsc-oauth-client.json'), 'utf8'))
+const client = raw.installed ?? raw
 // Read-only: Search Console, and Google Analytics for the report's visits-by-source section
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/analytics.readonly'
 const PORT = 8765
