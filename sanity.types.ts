@@ -597,6 +597,13 @@ export type ProductCategory = {
     _type: "image";
   };
   description?: string;
+  guide?: BlockContent;
+  faqs?: Array<{
+    question: string;
+    answer: string;
+    _type: "faq";
+    _key: string;
+  }>;
   order?: number;
   hidden?: boolean;
   seo?: Seo;
@@ -1151,7 +1158,7 @@ export type CATEGORIES_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: CATEGORY_QUERY
-// Query: *[_type == "productCategory" && slug.current == $slug][0]{  _id, title, "slug": slug.current, description, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, seo{ title, description, noIndex, image }}
+// Query: *[_type == "productCategory" && slug.current == $slug][0]{  _id, title, "slug": slug.current, description, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, guide, faqs[]{ _key, question, answer }, seo{ title, description, noIndex, image }}
 export type CATEGORY_QUERY_RESULT = {
   _id: string;
   title: string;
@@ -1165,6 +1172,12 @@ export type CATEGORY_QUERY_RESULT = {
     lqip: string | null;
     dimensions: SanityImageDimensions | null;
   } | null;
+  guide: BlockContent | null;
+  faqs: Array<{
+    _key: string;
+    question: string;
+    answer: string;
+  }> | null;
   seo: {
     title: string | null;
     description: string | null;
@@ -1550,7 +1563,7 @@ declare global {
     '*[_id == "siteSettings"][0]{\n  siteName, legalName, email, phone, fax, address, openingHours, mapEmbedUrl, socialLinks,\n  footerText, newsletterHeading, newsletterText, copyright,\n  defaultSeo{ title, description, image },\n  mainMenu[]{ _key, label, kind, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url, children[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } },\n  footerMenus[]{ _key, title, links[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } }\n}': SITE_SETTINGS_QUERY_RESULT;
     '*[_id == "homePage"][0]{\n  heading,\n  heroSlides[defined(image.asset)]{ _key, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, mobileImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },\n  featuresHeading,\n  features[]{ _key, title, text, icon{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },\n  productsHeading,\n  productTiles[defined(image.asset)]{ _key, label, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },\n  intro,\n  newsHeading,\n  testimonialsHeading,\n  testimonialsSubheading,\n  testimonials[]->{ _id, quote, name, role, company },\n  seo{ title, description, noIndex, image }\n}': HOME_PAGE_QUERY_RESULT;
     '*[_type == "productCategory" && hidden != true]\n  | order(coalesce(order, 999) asc, title asc){\n    _id, title, "slug": slug.current, "parent": parent->slug.current,\n    "count": count(*[_type == "product" && references(^._id)])\n  }': CATEGORIES_QUERY_RESULT;
-    '*[_type == "productCategory" && slug.current == $slug][0]{\n  _id, title, "slug": slug.current, description, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, seo{ title, description, noIndex, image }\n}': CATEGORY_QUERY_RESULT;
+    '*[_type == "productCategory" && slug.current == $slug][0]{\n  _id, title, "slug": slug.current, description, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, guide, faqs[]{ _key, question, answer }, seo{ title, description, noIndex, image }\n}': CATEGORY_QUERY_RESULT;
     '*[_type == "product"\n  && ($category == null || $category in categories[]->slug.current)\n  && (count($applications) == 0 || count((applications[])[@ in $applications]) > 0)\n  && (count($partTypes) == 0 || count((partType[])[@ in $partTypes]) > 0)\n] | order(title asc){ \n  _id,\n  title,\n  "slug": slug.current,\n  "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  partType\n }': PRODUCTS_QUERY_RESULT;
     '{\n  "applications": array::unique(*[_type == "product" && ($category == null || $category in categories[]->slug.current)].applications[]),\n  "partTypes": array::unique(*[_type == "product" && ($category == null || $category in categories[]->slug.current)].partType[])\n}': PRODUCT_FACETS_QUERY_RESULT;
     '*[_type == "product" && slug.current == $slug][0]{\n  _id,\n  title,\n  "slug": slug.current,\n  images[]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  summary,\n  description,\n  partType,\n  oeNumbers,\n  applications,\n  pressure,\n  modelInfo,\n  "categories": categories[]->{ title, "slug": slug.current, productNoun, "isChild": defined(parent) },\n  "related": relatedProducts[]->{ \n  _id,\n  title,\n  "slug": slug.current,\n  "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  partType\n },\n  "guides": *[_type == "applicationGuide" && references(^._id)] | order(order asc){ title, "slug": slug.current },\n  seo{ title, description, noIndex, image }\n}': PRODUCT_QUERY_RESULT;
