@@ -20,6 +20,8 @@ npm run dev        # http://localhost:3000, Studio at /studio
 | `npm run migrate -- --dry-run` | Convert WordPress/WooCommerce content without writing (output in `scripts/.cache/`) |
 | `npm run migrate` | Add WordPress/WooCommerce content that isn't in Sanity yet (needs `SANITY_API_WRITE_TOKEN`). Existing documents are left alone and merged/deleted ones aren't re-created; `--overwrite` replaces existing documents and loses Studio edits |
 | `npm run seed` | One-off after the first `migrate`: menus, contact details, homepage sections, testimonial and SEO clean-up. Refuses to run on an already seeded dataset without `--force` |
+| `node scripts/seo/gsc-auth.mjs` | One-off: sign in to Google (read-only Search Console + Analytics); token saved in `~/.config/presco/` |
+| `node scripts/seo/baseline.mjs` | Search baseline: brand vs non-brand clicks, queries nearly on page one, queries seen but not clicked |
 | `npm run typegen` | Generate TypeScript types from the Sanity schema and queries |
 
 ## How content updates reach the site

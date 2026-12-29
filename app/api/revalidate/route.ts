@@ -1,14 +1,18 @@
 import { revalidateTag } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { parseBody } from "next-sanity/webhook";
+import { pathsFor, submitIndexNow } from "@/lib/indexnow";
 
 /**
  * Sanity GROQ-powered webhook target. Configure in sanity.io/manage -> API -> Webhooks:
  *   URL:        https://www.presco-radiator-caps.com/api/revalidate/  (trailing slash: trailingSlash is on, without it the POST gets a 308)
  *   Trigger on: create, update, delete
  *   Filter:     _type != "enquiry"
- *   Projection: { _type, "slug": slug.current }
+ *   Projection: { _type, "slug": coalesce(slug.current, language) }   (language pages have no slug)
  *   Secret:     SANITY_REVALIDATE_SECRET
+ *
+ * Also tells IndexNow (Bing, which ChatGPT search and Copilot use) which public page changed,
+ * after the response so Sanity's webhook never waits on it.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +28,8 @@ export async function POST(req: NextRequest) {
     }
     revalidateTag(body._type, "max");
     if (body.slug) revalidateTag(`${body._type}:${body.slug}`, "max");
+    const paths = pathsFor({ _type: body._type, slug: body.slug });
+    if (paths.length) after(() => submitIndexNow(paths));
     return NextResponse.json({ revalidated: [body._type, body.slug].filter(Boolean) });
   } catch (err) {
     console.error("Revalidate webhook failed", err);
