@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/consent/CookieConsent";
 import { NewsletterForm } from "@/components/forms/NewsletterForm";
 import { isExternalHref, resolveHref } from "@/lib/links";
 import { getLocalePages } from "@/lib/localePages";
@@ -168,7 +169,17 @@ export async function Footer() {
             </ul>
           </nav>
         )}
-        {copyright && <p className="bg-footer-dark p-4 text-center text-xs font-light">{copyright}</p>}
+        {(copyright || process.env.NEXT_PUBLIC_GA_ID) && (
+          <p className="bg-footer-dark p-4 text-center text-xs font-light">
+            {copyright}
+            {process.env.NEXT_PUBLIC_GA_ID && (
+              <>
+                {copyright && " · "}
+                <CookieSettingsLink />
+              </>
+            )}
+          </p>
+        )}
       </footer>
     </>
   );

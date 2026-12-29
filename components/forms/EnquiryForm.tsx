@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId } from "react";
 import { submitEnquiry, type FormState } from "@/app/actions/forms";
+import { track } from "@/lib/analytics";
 import { ENQUIRY_TYPES } from "@/lib/enquiry";
 import { Honeypot } from "./Honeypot";
 import { Turnstile } from "./Turnstile";
@@ -15,10 +16,26 @@ type Props = {
 
 const initialState: FormState = { status: "idle" };
 
+/**
+ * Adds where the visitor came from (no cookies, see lib/attribution.ts) to the form data at the
+ * moment it's sent, so React's form reset after a failed attempt can't lose it.
+ */
+function withSource(fd: FormData) {
+  const q = new URLSearchParams(location.search);
+  fd.set("src_page", location.pathname);
+  fd.set("src_referrer", document.referrer);
+  for (const key of ["utm_source", "utm_medium", "utm_campaign"]) fd.set(key, q.get(key) ?? "");
+  return fd;
+}
+
 /** Shared form for the contact page and the product "Enquire Now" / "Order Now" dialogs. */
 export function EnquiryForm({ kind, productId, productTitle, submitLabel = "Send" }: Props) {
   const [state, formAction, pending] = useActionState(submitEnquiry, initialState);
   const id = useId();
+  useEffect(() => {
+    // GA4 key event; does nothing unless the visitor accepted analytics cookies.
+    if (state.status === "success") track("generate_lead", { form: kind });
+  }, [state.status, kind]);
   const err = (field: string) => state.fieldErrors?.[field]?.[0];
   // React resets the form after every action, so refill it from what the server echoed back.
   const value = (field: string) => state.values?.[field];
@@ -42,7 +59,7 @@ export function EnquiryForm({ kind, productId, productTitle, submitLabel = "Send
         : "";
 
   return (
-    <form action={formAction} className="relative space-y-4" noValidate>
+    <form action={(fd) => formAction(withSource(fd))} className="relative space-y-4" noValidate>
       <input type="hidden" name="kind" value={kind} />
       {productId && <input type="hidden" name="productId" value={productId} />}
       {productTitle && <input type="hidden" name="productTitle" value={productTitle} />}
