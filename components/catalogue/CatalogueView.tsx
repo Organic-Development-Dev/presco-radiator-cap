@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ProductGrid } from "@/components/ProductCard";
 import type { Category, ProductCard } from "@/lib/types";
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs";
@@ -16,6 +17,8 @@ type Props = {
   filters: CatalogueFilters;
   products: ProductCard[];
   page: number;
+  /** Shown full width below the products, e.g. a category's buying guide. */
+  children?: ReactNode;
 };
 
 /** Shared layout for /products/ and /product-category/[slug]/: filter sidebar + paginated grid. */
@@ -30,6 +33,7 @@ export function CatalogueView({
   filters,
   products,
   page,
+  children,
 }: Props) {
   const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -106,6 +110,7 @@ export function CatalogueView({
             )}
           </section>
         </div>
+        {children}
       </div>
     </>
   );

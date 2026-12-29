@@ -7,6 +7,7 @@ import { getPage } from "@/lib/pages";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import { CATEGORY_QUERY } from "@/sanity/lib/queries";
 import { CatalogueView } from "./CatalogueView";
+import { CategoryGuide } from "./CategoryGuide";
 import { loadCatalogue } from "./load-catalogue";
 import { catalogueSeo, type SearchParams } from "./params";
 
@@ -79,6 +80,7 @@ export async function CategoryListing({ slug, searchParams }: { slug: string; se
     getPage(PRODUCTS_SLUG),
   ]);
   const productsTitle = productsPage?.title ?? DEFAULT_PRODUCTS_TITLE;
+  const { noIndex } = catalogueSeo(`/product-category/${category.slug}/`, searchParams);
   return (
     <CatalogueView
       title={category.title}
@@ -87,6 +89,11 @@ export async function CategoryListing({ slug, searchParams }: { slug: string; se
       basePath={`/product-category/${category.slug}/`}
       activeCategory={category.slug}
       {...data}
-    />
+    >
+      {/* Page 1 only, so paginated pages don't repeat the text or the FAQ markup */}
+      {data.page <= 1 && (
+        <CategoryGuide title={category.title} guide={category.guide} faqs={category.faqs} markup={!noIndex} />
+      )}
+    </CatalogueView>
   );
 }

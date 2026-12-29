@@ -1,4 +1,4 @@
-import { defineField, defineType } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
 import { FolderIcon } from "@sanity/icons/Folder";
 
 export const productCategory = defineType({
@@ -38,6 +38,30 @@ export const productCategory = defineType({
       type: "text",
       rows: 3,
       description: "Intro shown above the products. Also used as the meta description if none is set.",
+    }),
+    defineField({
+      name: "guide",
+      title: "Buying guide",
+      type: "blockContent",
+      description:
+        "Shown below the products: how to choose the right part (pressure, fit, materials), with links to guides. Use headings (H2) for each section.",
+    }),
+    defineField({
+      name: "faqs",
+      title: "Common questions",
+      type: "array",
+      description: "Shown below the buying guide and marked up for Google as an FAQ. Keep answers short and factual.",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "faq",
+          fields: [
+            defineField({ name: "question", type: "string", validation: (rule) => rule.required() }),
+            defineField({ name: "answer", type: "text", rows: 4, validation: (rule) => rule.required() }),
+          ],
+          preview: { select: { title: "question", subtitle: "answer" } },
+        }),
+      ],
     }),
     defineField({
       name: "order",
