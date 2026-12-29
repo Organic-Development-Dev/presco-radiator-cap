@@ -31,7 +31,7 @@ const getHomePage = cache(async (): Promise<HomePageData> => {
 
 async function getLatestPosts(): Promise<PostCard[]> {
   try {
-    return (await sanityFetch({ query: POSTS_QUERY, params: { limit: 4 }, tags: ["post"] })) ?? [];
+    return (await sanityFetch({ query: POSTS_QUERY, params: { limit: 4, kind: null }, tags: ["post"] })) ?? [];
   } catch (error) {
     console.error("Home: failed to load latest posts", error);
     return [];

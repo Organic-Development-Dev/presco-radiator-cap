@@ -113,14 +113,15 @@ export const PAGE_QUERY = defineQuery(`*[_type == "page" && slug.current == $slu
   ${seoFields}
 }`);
 
-export const POSTS_QUERY = defineQuery(`*[_type == "post" && defined(slug.current)]
+/** Posts, newest first; $kind "guide" or "news" to filter (null for all). Posts without a type are news. */
+export const POSTS_QUERY = defineQuery(`*[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]
   | order(publishedAt desc)[0...$limit]{
     _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ ${imageFields} }
   }`);
 
 export const POST_QUERY = defineQuery(`*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]
   | order(select(slug.current == $slug => 0, 1))[0]{
-  _id, _updatedAt, title, "slug": slug.current, publishedAt, excerpt, mainImage{ ${imageFields} }, body, ${seoFields}
+  _id, _updatedAt, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ ${imageFields} }, body, ${seoFields}
 }`);
 
 export const SITEMAP_QUERY = defineQuery(`{
@@ -163,10 +164,10 @@ export const POST_SLUGS_QUERY = defineQuery(
   `*[_type == "post" && defined(slug.current)]{ "slug": slug.current }`,
 );
 
-/** The posts either side of $slug by publish date (for previous / next links). */
+/** The posts of the same type (news or guide) either side of $slug by publish date (for previous / next links). */
 export const POST_NEIGHBOURS_QUERY = defineQuery(`*[_type == "post" && slug.current == $slug][0]{
-  "newer": *[_type == "post" && defined(slug.current) && publishedAt > ^.publishedAt]
+  "newer": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt > ^.publishedAt]
     | order(publishedAt asc)[0]{ title, "slug": slug.current },
-  "older": *[_type == "post" && defined(slug.current) && publishedAt < ^.publishedAt]
+  "older": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt < ^.publishedAt]
     | order(publishedAt desc)[0]{ title, "slug": slug.current }
 }`);

@@ -48,10 +48,25 @@ export const post = defineType({
       rows: 3,
       description: "Shown on news listings and used as the meta description if none is set. Aim for under 160 characters.",
     }),
+    defineField({
+      name: "kind",
+      title: "Type",
+      type: "string",
+      description: "Guides (how-to and technical articles) are also listed on /guides/. News stays on /news/ only.",
+      options: { list: [{ title: "News", value: "news" }, { title: "Guide", value: "guide" }], layout: "radio", direction: "horizontal" },
+      initialValue: "news",
+    }),
     defineField({ name: "body", type: "blockContent" }),
     defineField({ name: "seo", type: "seo" }),
     defineField({ name: "wpId", title: "WordPress ID", type: "number", readOnly: true, hidden: true }),
   ],
   orderings: [{ title: "Newest first", name: "publishedDesc", by: [{ field: "publishedAt", direction: "desc" }] }],
-  preview: { select: { title: "title", subtitle: "publishedAt", media: "mainImage" } },
+  preview: {
+    select: { title: "title", date: "publishedAt", kind: "kind", media: "mainImage" },
+    prepare: ({ title, date, kind, media }) => ({
+      title,
+      subtitle: [kind === "guide" ? "Guide" : "News", date?.slice(0, 10)].filter(Boolean).join(" · "),
+      media,
+    }),
+  },
 });
