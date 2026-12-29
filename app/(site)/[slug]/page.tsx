@@ -14,7 +14,7 @@ import { PAGE_QUERY, PAGE_SLUGS_QUERY } from "@/sanity/lib/queries";
 type Props = { params: Promise<{ slug: string }> };
 
 /** Pages rendered by their own route (or not at all) rather than this generic one. */
-const RESERVED_SLUGS = new Set(["contact-us", "products", "news", "applications"]);
+const RESERVED_SLUGS = new Set(["contact-us", "products", "news", "guides", "applications"]);
 
 function getPage(slug: string) {
   if (RESERVED_SLUGS.has(slug)) return Promise.resolve(null);

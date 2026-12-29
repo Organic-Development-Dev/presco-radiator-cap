@@ -392,6 +392,7 @@ export type Post = {
     _type: "image";
   };
   excerpt?: string;
+  kind?: "news" | "guide";
   body?: BlockContent;
   seo?: Seo;
   wpId?: number;
@@ -1361,7 +1362,7 @@ export type PAGE_QUERY_RESULT = {
 
 // Source: sanity/lib/queries.ts
 // Variable: POSTS_QUERY
-// Query: *[_type == "post" && defined(slug.current)]  | order(publishedAt desc)[0...$limit]{    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }  }
+// Query: *[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]  | order(publishedAt desc)[0...$limit]{    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }  }
 export type POSTS_QUERY_RESULT = Array<{
   _id: string;
   title: string;
@@ -1380,12 +1381,13 @@ export type POSTS_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: POST_QUERY
-// Query: *[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]  | order(select(slug.current == $slug => 0, 1))[0]{  _id, _updatedAt, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }}
+// Query: *[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]  | order(select(slug.current == $slug => 0, 1))[0]{  _id, _updatedAt, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }}
 export type POST_QUERY_RESULT = {
   _id: string;
   _updatedAt: string;
   title: string;
   slug: string;
+  kind: "guide" | "news";
   publishedAt: string;
   excerpt: string | null;
   mainImage: {
@@ -1547,7 +1549,7 @@ export type POST_SLUGS_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: POST_NEIGHBOURS_QUERY
-// Query: *[_type == "post" && slug.current == $slug][0]{  "newer": *[_type == "post" && defined(slug.current) && publishedAt > ^.publishedAt]    | order(publishedAt asc)[0]{ title, "slug": slug.current },  "older": *[_type == "post" && defined(slug.current) && publishedAt < ^.publishedAt]    | order(publishedAt desc)[0]{ title, "slug": slug.current }}
+// Query: *[_type == "post" && slug.current == $slug][0]{  "newer": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt > ^.publishedAt]    | order(publishedAt asc)[0]{ title, "slug": slug.current },  "older": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt < ^.publishedAt]    | order(publishedAt desc)[0]{ title, "slug": slug.current }}
 export type POST_NEIGHBOURS_QUERY_RESULT = {
   newer: {
     title: string;
@@ -1573,8 +1575,8 @@ declare global {
     '*[_type == "product" && defined(slug.current)]{ "slug": slug.current, _updatedAt }': PRODUCT_SLUGS_QUERY_RESULT;
     '*[_type == "product" && (\n  title match $term ||\n  oeNumbers[] match $term ||\n  applications[] match $term ||\n  partType[] match $term ||\n  modelInfo[] match $term ||\n  pt::text(summary) match $term\n)] | score(boost(title match $term, 5), boost(oeNumbers[] match $term, 3))\n  | order(_score desc, title asc)[0...60]{ \n  _id,\n  title,\n  "slug": slug.current,\n  "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  partType\n }': SEARCH_QUERY_RESULT;
     '*[_type == "page" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro, heroImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body,\n  teamHeading,\n  teamMembers[]->{ _id, name, role, email, bio, photo{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },\n  seo{ title, description, noIndex, image }\n}': PAGE_QUERY_RESULT;
-    '*[_type == "post" && defined(slug.current)]\n  | order(publishedAt desc)[0...$limit]{\n    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }\n  }': POSTS_QUERY_RESULT;
-    '*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]\n  | order(select(slug.current == $slug => 0, 1))[0]{\n  _id, _updatedAt, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }\n}': POST_QUERY_RESULT;
+    '*[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]\n  | order(publishedAt desc)[0...$limit]{\n    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }\n  }': POSTS_QUERY_RESULT;
+    '*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]\n  | order(select(slug.current == $slug => 0, 1))[0]{\n  _id, _updatedAt, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }\n}': POST_QUERY_RESULT;
     '{\n  "home": *[_id == "homePage"][0]._updatedAt,\n  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }\n}': SITEMAP_QUERY_RESULT;
     '*[_type == "applicationGuide" && defined(slug.current)] | order(order asc, title asc){\n  _id, title, "slug": slug.current, intro,\n  "makes": sections[defined(heading)].heading,\n  "partCount": count(sections[].parts[])\n}': APPLICATION_GUIDES_QUERY_RESULT;
     '*[_type == "applicationGuide" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro,\n  sections[]{ _key, heading, parts[]{\n    _key, code, fits, pressure, oe,\n    "product": product->{ title, "slug": slug.current, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }\n  } },\n  seo{ title, description, noIndex, image }\n}': APPLICATION_GUIDE_QUERY_RESULT;
@@ -1582,7 +1584,7 @@ declare global {
     '*[_type == "localePage" && defined(language)] | order(language asc){\n  _id, _updatedAt, language, title, "checked": translationChecked == true, body, seo{ title, description, noIndex, image }\n}': LOCALE_PAGES_QUERY_RESULT;
     '*[_type == "page" && defined(slug.current)]{ "slug": slug.current }': PAGE_SLUGS_QUERY_RESULT;
     '*[_type == "post" && defined(slug.current)]{ "slug": slug.current }': POST_SLUGS_QUERY_RESULT;
-    '*[_type == "post" && slug.current == $slug][0]{\n  "newer": *[_type == "post" && defined(slug.current) && publishedAt > ^.publishedAt]\n    | order(publishedAt asc)[0]{ title, "slug": slug.current },\n  "older": *[_type == "post" && defined(slug.current) && publishedAt < ^.publishedAt]\n    | order(publishedAt desc)[0]{ title, "slug": slug.current }\n}': POST_NEIGHBOURS_QUERY_RESULT;
+    '*[_type == "post" && slug.current == $slug][0]{\n  "newer": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt > ^.publishedAt]\n    | order(publishedAt asc)[0]{ title, "slug": slug.current },\n  "older": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt < ^.publishedAt]\n    | order(publishedAt desc)[0]{ title, "slug": slug.current }\n}': POST_NEIGHBOURS_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

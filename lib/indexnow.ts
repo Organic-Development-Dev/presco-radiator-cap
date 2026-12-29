@@ -14,7 +14,8 @@ export function pathsFor(doc: { _type: string; slug?: string | null }): string[]
   if (!href) return [];
   // A product or category change also changes the catalogue listing.
   if (doc._type === "product" || doc._type === "productCategory") return [href, "/products/"];
-  if (doc._type === "post") return [href, "/news/"];
+  // The webhook doesn't send whether a post is a guide, so both listings are pinged.
+  if (doc._type === "post") return [href, "/news/", "/guides/"];
   if (doc._type === "applicationGuide") return [href, "/applications/"];
   return [href];
 }

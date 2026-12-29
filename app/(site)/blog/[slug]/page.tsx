@@ -44,16 +44,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
-  const [post, neighbours, newsPage, settings] = await Promise.all([
-    getPost(slug),
-    sanityFetch({ query: POST_NEIGHBOURS_QUERY, params: { slug }, tags: ["post"] }),
-    getPage("news"),
-    getSiteSettings(),
-  ]);
-  const newsTitle = newsPage?.title ?? "News";
+  const post = await getPost(slug);
   if (!post) notFound();
   // Found via an old slug (previousSlugs): 308 to the current address, in the same round trip.
   if (post.slug !== slug) permanentRedirect(`/blog/${post.slug}/`);
+  // Guides sit under /guides/ in the breadcrumb; everything else under /news/.
+  const isGuide = post.kind === "guide";
+  const listing = isGuide ? { slug: "guides", title: "Guides" } : { slug: "news", title: "News" };
+  const [neighbours, listingPage, settings] = await Promise.all([
+    sanityFetch({ query: POST_NEIGHBOURS_QUERY, params: { slug: post.slug }, tags: ["post"] }),
+    getPage(listing.slug),
+    getSiteSettings(),
+  ]);
+  const listingTitle = listingPage?.title ?? listing.title;
+  const listingHref = `/${listing.slug}/`;
 
   const url = `${SITE_URL}/blog/${post.slug}/`;
   // Google recommends an image on every Article; fall back to the site's default share image.
@@ -62,7 +66,7 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: newsTitle, href: "/news/" }, { label: post.title }]} />
+      <Breadcrumbs items={[{ label: listingTitle, href: listingHref }, { label: post.title }]} />
       <article className="container-site py-10 sm:py-16">
         <div className="mx-auto max-w-3xl">
           <header className="mb-8 text-center">
@@ -83,10 +87,10 @@ export default async function PostPage({ params }: Props) {
           <RichText value={post.body} />
 
           {(neighbours?.newer || neighbours?.older) && (
-            <nav aria-label="More news" className="mt-12 grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-2">
+            <nav aria-label={isGuide ? "More guides" : "More news"} className="mt-12 grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-2">
               {neighbours?.older ? (
                 <Link href={`/blog/${neighbours.older.slug}/`} className="group">
-                  <span className="block text-sm text-gray-500">Previous post</span>
+                  <span className="block text-sm text-gray-500">{isGuide ? "Previous guide" : "Previous post"}</span>
                   <span className="font-semibold text-accent group-hover:underline">{neighbours.older.title}</span>
                 </Link>
               ) : (
@@ -94,7 +98,7 @@ export default async function PostPage({ params }: Props) {
               )}
               {neighbours?.newer && (
                 <Link href={`/blog/${neighbours.newer.slug}/`} className="group sm:text-right">
-                  <span className="block text-sm text-gray-500">Next post</span>
+                  <span className="block text-sm text-gray-500">{isGuide ? "Next guide" : "Next post"}</span>
                   <span className="font-semibold text-accent group-hover:underline">{neighbours.newer.title}</span>
                 </Link>
               )}
@@ -102,8 +106,8 @@ export default async function PostPage({ params }: Props) {
           )}
 
           <p className="mt-10 text-center">
-            <Link href="/news/" className="btn-outline">
-              &larr; Back to news
+            <Link href={listingHref} className="btn-outline">
+              &larr; Back to {listingTitle.toLowerCase()}
             </Link>
           </p>
         </div>
