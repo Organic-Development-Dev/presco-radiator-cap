@@ -13,6 +13,7 @@ import { ORGANIZATION_ID } from "@/components/SiteJsonLd";
 import { buildMetadata } from "@/lib/metadata";
 import { getPage } from "@/lib/pages";
 import { getSiteSettings } from "@/lib/settings";
+import { aboutSentences, oeAlternative, parsePressure, pressureLines, splitOeNumbers } from "@/lib/product-specs";
 import { tidyLabel, truncate } from "@/lib/text";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import type { Product } from "@/lib/types";
@@ -55,9 +56,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** "PAG9 Pressure Cap": part numbers alone make weak page titles. */
 /** Part type, or failing that what the product's (most specific) category calls its products. */
 function productType(product: Product): string {
-  const categories = [...(product.categories ?? [])].filter(Boolean).sort((a, b) => Number(b.isChild) - Number(a.isChild));
+  const categories = rankCategories(product);
   const type = tidyLabel(product.partType?.[0]) || categories.find((c) => c.productNoun)?.productNoun || "";
   return type && !product.title.toLowerCase().includes(type.toLowerCase()) ? type : "";
+}
+
+/**
+ * Most specific (child) categories first; among those, one with a buying guide wins
+ * (SN701 is in "Other Applications" and "Radiator Necks": it's a radiator neck).
+ */
+function rankCategories(product: Product) {
+  return [...(product.categories ?? [])]
+    .filter((c) => c?.slug)
+    .sort((a, b) => Number(b.isChild) - Number(a.isChild) || Number(b.hasGuide) - Number(a.hasGuide));
 }
 
 function productTitle(product: Product): string {
@@ -82,8 +93,9 @@ function describe(product: Product, siteName: string): string {
     `${productTitle(product)} from ${siteName}`,
     list(product.applications) && `for ${list(product.applications)}`,
   ].filter(Boolean);
+  const oes = splitOeNumbers(product.oeNumbers).slice(0, 3).join(", ");
   const extras = [
-    list(product.oeNumbers, 3) && `OE: ${list(product.oeNumbers, 3)}.`,
+    oes && `OE: ${oes}.`,
     list(product.pressure, 2) && `Pressure: ${list(product.pressure, 2)}.`,
     "Enquire today for pricing and availability.",
   ].filter(Boolean);
@@ -114,13 +126,23 @@ export default async function ProductPage({ params }: Props) {
   const related = (product.related ?? []).filter((p) => p?.slug).slice(0, 8);
   const url = `${SITE_URL}/product/${product.slug}/`;
 
-  const specs: { label: string; values?: string[] | null }[] = [
+  const oeNumbers = splitOeNumbers(product.oeNumbers);
+  // Some ratings were only typed into the part type ("15PSI RADIATOR CAP", "SHORT REACH 13LB").
+  const pressureSource = product.pressure?.length ? product.pressure : (product.partType ?? []).filter((t) => parsePressure(t));
+  const pressures = pressureLines(pressureSource);
+  // One value per line for lists whose entries contain commas themselves ("Audi: A4, A6, A8").
+  const specs: { label: string; values?: (string | null)[] | null; lines?: boolean }[] = [
     { label: "Part type", values: product.partType },
-    { label: "OE numbers", values: product.oeNumbers },
-    { label: "Applications", values: product.applications },
-    { label: "Pressure", values: product.pressure },
+    { label: "Pressure", values: pressures, lines: true },
+    { label: "OE numbers", values: oeNumbers, lines: true },
+    { label: "Applications", values: product.applications, lines: true },
     { label: "Model info", values: product.modelInfo },
   ];
+  // What one product in its most specific category is called ("Expansion Tank Cap"), for the sentence.
+  const ranked = rankCategories(product);
+  const noun = ranked.find((c) => c.productNoun)?.productNoun;
+  const about = aboutSentences({ title: product.title, noun, pressure: pressureSource, applications: product.applications, oeNumbers });
+  const guideCategory = ranked.find((c) => c.hasGuide);
 
   const crumbs: Crumb[] = [
     { label: productsPage?.title ?? "Products & Solutions", href: "/products/" },
@@ -144,20 +166,39 @@ export default async function ProductPage({ params }: Props) {
               )}
             </h1>
 
+            <p className="mt-4 text-sm leading-relaxed text-body">
+              {about.join(" ")}
+              {guideCategory && (
+                <>
+                  {" "}
+                  See the{" "}
+                  <Link href={`/product-category/${guideCategory.slug}/#buying-guide`} className="text-accent underline">
+                    {guideCategory.label} buying guide
+                  </Link>
+                  .
+                </>
+              )}
+            </p>
+
             <dl className="mt-6 space-y-4">
-              {specs.map(({ label, values }) => {
-                const list = (values ?? []).filter(Boolean);
+              {specs.map(({ label, values, lines }) => {
+                const list = (values ?? []).filter((v): v is string => Boolean(v));
                 if (!list.length) return null;
                 return (
                   <div key={label}>
                     <dt className="text-sm font-semibold uppercase tracking-wide text-accent">{label}</dt>
-                    {label === "Applications" ? (
-                      // Entries contain commas themselves ("Audi: A4, A6, A8"), so one per line.
+                    {lines ? (
                       <dd className="mt-1 text-sm">
                         <ul className="space-y-1">
-                          {list.map((v) => (
-                            <li key={v}>{v}</li>
-                          ))}
+                          {list.map((v) => {
+                            const alt = label === "OE numbers" ? oeAlternative(v) : null;
+                            return (
+                              <li key={v}>
+                                {v}
+                                {alt && <span className="text-gray-500"> (also {alt})</span>}
+                              </li>
+                            );
+                          })}
                         </ul>
                       </dd>
                     ) : (
@@ -228,13 +269,12 @@ export default async function ProductPage({ params }: Props) {
           manufacturer: { "@id": ORGANIZATION_ID },
           ...(images.length ? { image: images.map((img) => urlFor(img).width(1200).url()) } : {}),
           ...(category ? { category: category.title } : {}),
-          ...(product.oeNumbers?.length
+          ...(oeNumbers.length || pressures.length
             ? {
-                additionalProperty: product.oeNumbers.map((oe) => ({
-                  "@type": "PropertyValue",
-                  name: "OE number",
-                  value: oe,
-                })),
+                additionalProperty: [
+                  ...oeNumbers.map((oe) => ({ "@type": "PropertyValue", name: "OE number", value: oe })),
+                  ...pressures.map((p) => ({ "@type": "PropertyValue", name: "Pressure rating", value: p })),
+                ],
               }
             : {}),
         }}

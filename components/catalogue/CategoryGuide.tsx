@@ -38,7 +38,7 @@ export function CategoryGuide({
   const questions = completeFaqs(faqs);
   if (!guide?.length && !questions.length) return null;
   return (
-    <div className="mt-14 border-t border-gray-200 pt-10">
+    <div id="buying-guide" className="mt-14 scroll-mt-24 border-t border-gray-200 pt-10">
       {guide?.length ? (
         <section aria-label={`Choosing ${title.toLowerCase()}`}>
           <RichText value={guide} />

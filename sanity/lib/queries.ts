@@ -78,7 +78,7 @@ export const PRODUCT_QUERY = defineQuery(`*[_type == "product" && slug.current =
   applications,
   pressure,
   modelInfo,
-  "categories": categories[]->{ title, "slug": slug.current, productNoun, "isChild": defined(parent) },
+  "categories": categories[]->{ title, "slug": slug.current, productNoun, "isChild": defined(parent), "hasGuide": count(guide) > 0, "label": coalesce(seo.title, title) },
   "related": relatedProducts[]->{ ${productCard} },
   "guides": *[_type == "applicationGuide" && references(^._id)] | order(order asc){ title, "slug": slug.current },
   ${seoFields}
