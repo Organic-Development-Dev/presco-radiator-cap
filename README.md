@@ -22,6 +22,7 @@ npm run dev        # http://localhost:3000, Studio at /studio
 | `npm run seed` | One-off after the first `migrate`: menus, contact details, homepage sections, testimonial and SEO clean-up. Refuses to run on an already seeded dataset without `--force` |
 | `node scripts/seo/gsc-auth.mjs` | One-off: sign in to Google (read-only Search Console + Analytics); token saved in `~/.config/presco/` |
 | `node scripts/seo/baseline.mjs` | Search baseline: brand vs non-brand clicks, queries nearly on page one, queries seen but not clicked |
+| `node scripts/seo/monthly-report.mjs --dry` | Build last month's search report into seo-report.html (the GitHub Action emails it on the 4th) |
 | `npm run typegen` | Generate TypeScript types from the Sanity schema and queries |
 
 ## How content updates reach the site
