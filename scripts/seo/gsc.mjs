@@ -17,7 +17,7 @@ async function oauthAccessToken() {
   const fromEnv = env.GSC_CLIENT_ID && env.GSC_CLIENT_SECRET && env.GSC_REFRESH_TOKEN
   const someEnv = env.GSC_CLIENT_ID || env.GSC_CLIENT_SECRET || env.GSC_REFRESH_TOKEN
   if (someEnv && !fromEnv) throw new Error('Set all of GSC_CLIENT_ID, GSC_CLIENT_SECRET and GSC_REFRESH_TOKEN (one or more is missing)')
-  const client = fromEnv ? {client_id: env.GSC_CLIENT_ID, client_secret: env.GSC_CLIENT_SECRET} : JSON.parse(fs.readFileSync(OAUTH_CLIENT, 'utf8'))
+  const client = fromEnv ? {client_id: env.GSC_CLIENT_ID, client_secret: env.GSC_CLIENT_SECRET} : (({installed, ...rest}) => installed ?? rest)(JSON.parse(fs.readFileSync(OAUTH_CLIENT, 'utf8')))
   const {refresh_token} = fromEnv ? {refresh_token: env.GSC_REFRESH_TOKEN} : JSON.parse(fs.readFileSync(OAUTH_TOKEN, 'utf8'))
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
