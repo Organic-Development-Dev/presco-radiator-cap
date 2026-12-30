@@ -92,7 +92,7 @@ export async function CategoryListing({ slug, searchParams }: { slug: string; se
     >
       {/* Page 1 only, so paginated pages don't repeat the text or the FAQ markup */}
       {data.page <= 1 && (
-        <CategoryGuide title={category.title} guide={category.guide} faqs={category.faqs} markup={!noIndex} />
+        <CategoryGuide title={category.title} guide={category.guide} faqs={category.faqs} markup={!noIndex && !category.seo?.noIndex} />
       )}
     </CatalogueView>
   );

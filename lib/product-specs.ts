@@ -5,30 +5,43 @@
 
 const compact = (s: string) => s.replace(/[\s.\-/]/g, "").toUpperCase();
 
+export type OeNumber = { value: string; similar: boolean };
+
+/** "Sim.OE", "Sim. OE", "Sim." at the start of an entry: the numbers after it are similar, not exact. */
+const SIMILAR = /^\s*sim(?:ilar)?\.?\s*(?:to\s*)?(?:oe\b\.?)?\s*/i;
+
 /**
  * OE numbers were imported as comma-joined strings, often repeated across entries:
- * ["171121321D, 443121321", "443121321, 547121321"] -> ["171121321D", "443121321", "547121321"].
- * Duplicates are matched ignoring spaces, dots, dashes and case.
+ * ["171121321D, 443121321", "443121321, 547121321"] -> 171121321D, 443121321, 547121321.
+ * Entries are also split on "/" ("PCD000080/171 327 542 64" is two numbers). Numbers after a
+ * "Sim. OE" prefix are marked similar. Duplicates are matched ignoring spaces, dots, dashes and
+ * case; an exact listing wins over a similar one.
  */
-export function splitOeNumbers(values: (string | null)[] | null | undefined): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
+export function splitOeNumbers(values: (string | null)[] | null | undefined): OeNumber[] {
+  const byKey = new Map<string, OeNumber>();
   for (const value of values ?? []) {
-    for (const raw of (value ?? "").split(/[,;\n]+/)) {
+    const text = value ?? "";
+    const similar = SIMILAR.test(text);
+    for (const raw of text.replace(SIMILAR, "").split(/[,;/\n]+/)) {
       const oe = raw.replace(/\s+/g, " ").trim();
       const key = compact(oe);
-      if (key.length < 3 || seen.has(key)) continue;
-      seen.add(key);
-      out.push(oe);
+      if (key.length < 3) continue;
+      const seen = byKey.get(key);
+      if (!seen) byKey.set(key, { value: oe, similar });
+      else if (seen.similar && !similar) seen.similar = false;
     }
   }
-  return out;
+  return [...byKey.values()];
 }
 
-/** The other way buyers type a number: "00 501 64 15" is also searched as "005016415". */
+/**
+ * The other way buyers type a number: "00 501 64 15" is also searched as "005016415". Only for a
+ * single number broken up by spaces, dots or dashes, never for text that might hold two numbers.
+ */
 export function oeAlternative(oe: string): string | null {
-  const joined = oe.replace(/[\s.\-/]/g, "");
-  return joined !== oe && joined.length >= 4 ? joined : null;
+  if (SIMILAR.test(oe) || !/^[A-Z0-9]+(?:[ .-][A-Z0-9]+)+$/i.test(oe)) return null;
+  const joined = oe.replace(/[ .-]/g, "");
+  return joined.length >= 4 ? joined : null;
 }
 
 export type Pressure = { bar: number; psi: number; kPa: number };
@@ -42,13 +55,16 @@ const round = (n: number, dp: number) => Number(n.toFixed(dp));
  */
 export function parsePressure(value: string | null | undefined): Pressure | null {
   const v = (value ?? "").toLowerCase().replace(/\s+/g, "");
+  // A range ("0.9-1.1bar") is shown as typed rather than turned into one number.
+  if (/\d\s*(?:-|–|to)\s*\d/.test(v)) return null;
   const bar = v.match(/(\d+(?:\.\d+)?)bar/)?.[1];
   const psi = v.match(/(\d+(?:\.\d+)?)(?:psi|lbs?)/)?.[1];
   const bare = !bar && !psi ? v.match(/^(\d+(?:\.\d+)?)$/)?.[1] : undefined;
   const barValue = bar ? Number(bar) : bare && Number(bare) <= 3 ? Number(bare) : psi ? Number(psi) / PSI_PER_BAR : null;
   if (barValue == null || !Number.isFinite(barValue) || barValue <= 0) return null;
-  const psiValue = psi ? Number(psi) : barValue * PSI_PER_BAR;
-  return { bar: round(barValue, 2), psi: round(psiValue, psiValue < 10 ? 1 : 0), kPa: Math.round(barValue * 100) };
+  // A stated psi is kept as written (26.1 stays 26.1); only a converted one is rounded.
+  const psiValue = psi ? Number(psi) : round(barValue * PSI_PER_BAR, barValue * PSI_PER_BAR < 10 ? 1 : 0);
+  return { bar: round(barValue, 2), psi: psiValue, kPa: Math.round(barValue * 100) };
 }
 
 export const formatPressure = (p: Pressure) => `${p.bar} bar · ${p.psi} psi · ${p.kPa} kPa`;
@@ -70,10 +86,10 @@ function tidyMake(make: string): string {
   return make
     .split(" ")
     .map((w) =>
-      w.length <= 3 || CODES.test(w) || /[^A-Z]/.test(w)
-        ? w
-        : SMALL.test(w)
-          ? w.toLowerCase()
+      SMALL.test(w)
+        ? w.toLowerCase()
+        : w.length <= 3 || CODES.test(w) || /[^A-Z]/.test(w)
+          ? w
           : w.charAt(0) + w.slice(1).toLowerCase(),
     )
     .join(" ");
@@ -114,22 +130,29 @@ export function aboutSentences(input: {
   applications: (string | null)[] | null | undefined;
   oeNumbers: (string | null)[] | null | undefined;
 }): string[] {
-  const noun = (input.noun || "").trim().toLowerCase();
+  // "Expansion Tank Cap" -> "expansion tank cap", but brand words keep their capitals ("AdBlue cap").
+  const noun = (input.noun || "")
+    .trim()
+    .split(/\s+/)
+    .map((w) => (/^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w))
+    .join(" ");
   const p = (input.pressure ?? []).map(parsePressure).find(Boolean);
   const fits = makes(input.applications);
-  const oes = splitOeNumbers(input.oeNumbers);
+  const all = splitOeNumbers(input.oeNumbers);
+  const exact = all.filter((o) => !o.similar).map((o) => o.value);
+  const similar = all.filter((o) => o.similar).map((o) => o.value);
   const sentences: string[] = [];
   let first = `${input.title} is ${noun ? `${article(noun)} ${noun}` : "a replacement part"}`;
   if (p) first += ` rated at ${p.bar} bar (${p.psi} psi)`;
-  if (fits.length) first += ` for ${listJoin(fits.slice(0, 5))}${fits.length > 5 ? " and other" : ""} applications`;
+  if (fits.length) first += ` for ${fits.length > 5 ? `${fits.slice(0, 5).join(", ")} and other` : listJoin(fits)} applications`;
   sentences.push(`${first}.`);
-  if (oes.length) {
-    const shown = oes.slice(0, 4);
-    const more = oes.length - shown.length;
-    sentences.push(
-      `It replaces OE ${oes.length === 1 ? "number" : "numbers"} ${listJoin(more > 0 ? [...shown, `${more} more listed above`] : shown)}.`,
-    );
-  }
+  const numbers = (list: string[]) => {
+    const shown = list.slice(0, 4);
+    const more = list.length - shown.length;
+    return `${list.length === 1 ? "number" : "numbers"} ${listJoin(more > 0 ? [...shown, `${more} more listed below`] : shown)}`;
+  };
+  if (exact.length) sentences.push(`It replaces OE ${numbers(exact)}.`);
+  if (similar.length) sentences.push(`It is similar to OE ${numbers(similar)}.`);
   sentences.push(
     p
       ? "Before ordering, check that the pressure rating and the part or OE number on your old part match."

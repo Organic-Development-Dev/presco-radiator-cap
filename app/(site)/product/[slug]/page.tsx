@@ -76,6 +76,11 @@ function productTitle(product: Product): string {
   return type ? `${product.title} ${type}` : product.title;
 }
 
+/** Pressure values, falling back to ratings typed into the part type ("15PSI RADIATOR CAP", "SHORT REACH 13LB"). */
+function pressureSourceOf(product: Product) {
+  return product.pressure?.length ? product.pressure : (product.partType ?? []).filter((t) => parsePressure(t));
+}
+
 /** Plain-text description for meta tags and JSON-LD, built from the specs when there's no copy. */
 function describe(product: Product, siteName: string): string {
   const copy = toPlainText(product.description ?? []).trim();
@@ -93,10 +98,15 @@ function describe(product: Product, siteName: string): string {
     `${productTitle(product)} from ${siteName}`,
     list(product.applications) && `for ${list(product.applications)}`,
   ].filter(Boolean);
-  const oes = splitOeNumbers(product.oeNumbers).slice(0, 3).join(", ");
+  const oes = splitOeNumbers(product.oeNumbers)
+    .filter((o) => !o.similar)
+    .slice(0, 3)
+    .map((o) => o.value)
+    .join(", ");
+  const pressure = pressureLines(pressureSourceOf(product)).slice(0, 2).join(", ");
   const extras = [
     oes && `OE: ${oes}.`,
-    list(product.pressure, 2) && `Pressure: ${list(product.pressure, 2)}.`,
+    pressure && `Pressure: ${pressure}.`,
     "Enquire today for pricing and availability.",
   ].filter(Boolean);
   return truncate(`${parts.join(" ")}. ${extras.join(" ")}`);
@@ -121,27 +131,27 @@ export default async function ProductPage({ params }: Props) {
   }
 
   const images = (product.images ?? []).filter((img) => img?.asset);
-  // Breadcrumb through the most specific category (a child category if there is one).
-  const category = product.categories?.find((c) => c?.slug && c.isChild) ?? product.categories?.find((c) => c?.slug);
+  // Breadcrumb through the same category the page names the product after (most specific, with a guide).
+  const ranked = rankCategories(product);
+  const category = ranked[0];
   const related = (product.related ?? []).filter((p) => p?.slug).slice(0, 8);
   const url = `${SITE_URL}/product/${product.slug}/`;
 
   const oeNumbers = splitOeNumbers(product.oeNumbers);
-  // Some ratings were only typed into the part type ("15PSI RADIATOR CAP", "SHORT REACH 13LB").
-  const pressureSource = product.pressure?.length ? product.pressure : (product.partType ?? []).filter((t) => parsePressure(t));
+  const similarOe = new Set(oeNumbers.filter((o) => o.similar).map((o) => o.value));
+  const pressureSource = pressureSourceOf(product);
   const pressures = pressureLines(pressureSource);
   // One value per line for lists whose entries contain commas themselves ("Audi: A4, A6, A8").
   const specs: { label: string; values?: (string | null)[] | null; lines?: boolean }[] = [
     { label: "Part type", values: product.partType },
     { label: "Pressure", values: pressures, lines: true },
-    { label: "OE numbers", values: oeNumbers, lines: true },
+    { label: "OE numbers", values: oeNumbers.map((o) => o.value), lines: true },
     { label: "Applications", values: product.applications, lines: true },
     { label: "Model info", values: product.modelInfo },
   ];
   // What one product in its most specific category is called ("Expansion Tank Cap"), for the sentence.
-  const ranked = rankCategories(product);
   const noun = ranked.find((c) => c.productNoun)?.productNoun;
-  const about = aboutSentences({ title: product.title, noun, pressure: pressureSource, applications: product.applications, oeNumbers });
+  const about = aboutSentences({ title: product.title, noun, pressure: pressureSource, applications: product.applications, oeNumbers: product.oeNumbers });
   const guideCategory = ranked.find((c) => c.hasGuide);
 
   const crumbs: Crumb[] = [
@@ -191,11 +201,13 @@ export default async function ProductPage({ params }: Props) {
                       <dd className="mt-1 text-sm">
                         <ul className="space-y-1">
                           {list.map((v) => {
-                            const alt = label === "OE numbers" ? oeAlternative(v) : null;
+                            const isOe = label === "OE numbers";
+                            const alt = isOe ? oeAlternative(v) : null;
                             return (
                               <li key={v}>
                                 {v}
                                 {alt && <span className="text-gray-500"> (also {alt})</span>}
+                                {isOe && similarOe.has(v) && <span className="text-gray-500"> (similar)</span>}
                               </li>
                             );
                           })}
@@ -272,7 +284,11 @@ export default async function ProductPage({ params }: Props) {
           ...(oeNumbers.length || pressures.length
             ? {
                 additionalProperty: [
-                  ...oeNumbers.map((oe) => ({ "@type": "PropertyValue", name: "OE number", value: oe })),
+                  ...oeNumbers.map((oe) => ({
+                    "@type": "PropertyValue",
+                    name: oe.similar ? "Similar OE number" : "OE number",
+                    value: oe.value,
+                  })),
                   ...pressures.map((p) => ({ "@type": "PropertyValue", name: "Pressure rating", value: p })),
                 ],
               }
