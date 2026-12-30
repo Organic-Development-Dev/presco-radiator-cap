@@ -10,6 +10,8 @@ import { SITE_URL } from "@/lib/site";
  */
 export const revalidate = 3600;
 
+const LISTING_ROUTES = ["products", "news", "guides", "contact-us", "applications"];
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await sanityFetch({
     query: SITEMAP_QUERY,
@@ -18,8 +20,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => `${SITE_URL}/${path}${path ? "/" : ""}`;
   return [
     { url: url(""), ...(data.home ? { lastModified: data.home } : {}) },
-    // Includes the pages behind /products/, /news/ and /contact-us/.
+    // Includes the pages behind /products/, /news/, /guides/ and /contact-us/.
     ...data.pages.map((p) => ({ url: url(p.slug), lastModified: p._updatedAt })),
+    // Listing routes that exist in code, in case their page document is missing.
+    ...LISTING_ROUTES.filter((slug) => !data.pages.some((p) => p.slug === slug)).map((slug) => ({ url: url(slug) })),
     ...data.categories.map((c) => ({ url: url(`product-category/${c.slug}`), lastModified: c._updatedAt })),
     ...data.products.map((p) => ({ url: url(`product/${p.slug}`), lastModified: p._updatedAt })),
     ...data.posts.map((p) => ({ url: url(`blog/${p.slug}`), lastModified: p._updatedAt })),
