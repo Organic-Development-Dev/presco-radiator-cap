@@ -15,6 +15,13 @@ export const productCategory = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: "heading",
+      title: "Page heading (H1)",
+      type: "string",
+      description:
+        "The main heading on the category page, written the way buyers search (\"Tractor Radiator Caps\", not \"Radiator Caps\"). Leave empty to use the title. The title stays the short name in breadcrumbs.",
+    }),
+    defineField({
       name: "productNoun",
       title: "Product name (singular)",
       type: "string",

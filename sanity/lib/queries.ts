@@ -47,7 +47,7 @@ export const CATEGORIES_QUERY = defineQuery(`*[_type == "productCategory" && hid
   }`);
 
 export const CATEGORY_QUERY = defineQuery(`*[_type == "productCategory" && slug.current == $slug][0]{
-  _id, title, "slug": slug.current, description, image{ ${imageFields} }, guide, faqs[]{ _key, question, answer }, ${seoFields}
+  _id, title, heading, "slug": slug.current, description, image{ ${imageFields} }, guide, faqs[]{ _key, question, answer }, ${seoFields}
 }`);
 
 /**
