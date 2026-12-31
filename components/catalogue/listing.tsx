@@ -83,7 +83,7 @@ export async function CategoryListing({ slug, searchParams }: { slug: string; se
   const { noIndex } = catalogueSeo(`/product-category/${category.slug}/`, searchParams);
   return (
     <CatalogueView
-      title={category.title}
+      title={category.heading || category.title}
       intro={category.description}
       breadcrumbs={[{ label: productsTitle, href: PRODUCTS_PATH }, { label: category.title }]}
       basePath={`/product-category/${category.slug}/`}
