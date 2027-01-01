@@ -109,24 +109,13 @@ export function CatalogueView({
               {activeCount > 0 && " matching your filters"}
             </p>
             {hasFilters(filters) && <ActiveFilters basePath={basePath} filters={filters} facets={facets} />}
+            {/* Shown when the filters hide parts that have no vehicle or pressure listed yet. */}
             {(hidden.noMake > 0 || hidden.noPressure > 0) && (
-              <p className="mb-4 rounded-md bg-surface px-3 py-2 text-sm">
-                {hidden.noMake > 0 && (
-                  <>
-                    {hidden.noMake} {hidden.noMake === 1 ? "part has" : "parts have"} no vehicle listed yet, so{" "}
-                    {hidden.noMake === 1 ? "it isn't" : "they aren't"} shown when you filter by make.{" "}
-                  </>
-                )}
-                {hidden.noPressure > 0 && (
-                  <>
-                    {hidden.noPressure} {hidden.noPressure === 1 ? "part has" : "parts have"} no pressure rating listed yet.{" "}
-                  </>
-                )}
-                Can&rsquo;t find your part?{" "}
+              <p className="mb-4 text-sm">
+                Can&rsquo;t find your cap?{" "}
                 <Link href="/contact-us/" className="font-semibold text-accent underline underline-offset-2">
                   Send us the OE number
-                </Link>{" "}
-                and we&rsquo;ll match it.
+                </Link>
               </p>
             )}
             {products.length === 0 ? (
