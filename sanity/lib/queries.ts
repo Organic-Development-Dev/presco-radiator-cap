@@ -54,17 +54,10 @@ export const CATEGORY_QUERY = defineQuery(`*[_type == "productCategory" && slug.
  * Product listing with optional filters. Every filter param must be passed;
  * use null / empty array to disable it.
  */
-export const PRODUCTS_QUERY = defineQuery(`*[_type == "product"
+/** Every product in an optional category, with the fields the filters are built from (components/catalogue/load-catalogue.ts). */
+export const CATALOGUE_PRODUCTS_QUERY = defineQuery(`*[_type == "product"
   && ($category == null || $category in categories[]->slug.current)
-  && (count($applications) == 0 || count((applications[])[@ in $applications]) > 0)
-  && (count($partTypes) == 0 || count((partType[])[@ in $partTypes]) > 0)
-] | order(title asc){ ${productCard} }`);
-
-/** Distinct filter values within an optional category. */
-export const PRODUCT_FACETS_QUERY = defineQuery(`{
-  "applications": array::unique(*[_type == "product" && ($category == null || $category in categories[]->slug.current)].applications[]),
-  "partTypes": array::unique(*[_type == "product" && ($category == null || $category in categories[]->slug.current)].partType[])
-}`);
+] | order(title asc){ ${productCard}, applications, pressure }`);
 
 export const PRODUCT_QUERY = defineQuery(`*[_type == "product" && slug.current == $slug][0]{
   _id,

@@ -95,7 +95,7 @@ const nextConfig: NextConfig = {
     // Catalogue listings: the unfiltered first page is static; any filter or page parameter
     // is served by the on-demand /catalogue-results/ route, keeping the visitor's URL.
     // beforeFiles, so these win over the static /products/ and /products/[slug]/ pages.
-    const params = ["application", "type", "page"]; // = FILTER_PARAMS in components/catalogue/params.ts
+    const params = ["make", "pressure", "page", "application", "type"]; // = ALL_LISTING_PARAMS in components/catalogue/params.ts
     return {
       beforeFiles: params.flatMap((key) => [
         { source: "/products/", has: [{ type: "query" as const, key }], destination: "/catalogue-results/" },
