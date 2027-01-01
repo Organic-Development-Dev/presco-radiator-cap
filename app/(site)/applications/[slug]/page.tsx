@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SanityImage } from "@/components/SanityImage";
 import { buildMetadata } from "@/lib/metadata";
 import { getPage } from "@/lib/pages";
+import { isPressure, looksLikeCode, oeReference, partPressure, splitList } from "@/lib/application-parts";
+import { PLACEHOLDER_PRODUCT_IMAGE } from "@/lib/site";
 import { slugify } from "@/lib/slugify";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import { APPLICATION_GUIDE_QUERY, APPLICATION_GUIDE_SLUGS_QUERY } from "@/sanity/lib/queries";
@@ -36,6 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
+type Guide = NonNullable<Awaited<ReturnType<typeof getGuide>>>;
+type Part = NonNullable<NonNullable<Guide["sections"]>[number]["parts"]>[number];
+
 export default async function ApplicationGuidePage({ params }: Props) {
   const { slug } = await params;
   const [guide, listing] = await Promise.all([getGuide(slug), getPage("applications")]);
@@ -43,26 +48,31 @@ export default async function ApplicationGuidePage({ params }: Props) {
   const sections = (guide.sections ?? []).filter((s) => s.parts?.length);
   const listingTitle = listing?.title ?? "Vehicle Applications";
   const jumpLinks = sections.filter((s) => s.heading);
+  const partCount = sections.reduce((n, s) => n + (s.parts?.length ?? 0), 0);
 
   return (
     <>
       <Breadcrumbs items={[{ label: listingTitle, href: "/applications/" }, { label: guide.title }]} />
-      <div className="container-site py-10 sm:py-16">
-        <header className="mb-8">
+      <div className="container-site py-10 sm:py-14">
+        <header>
           <h1 className="heading-section">{guide.title}</h1>
-          {guide.intro && <p className="mt-2 text-gray-600">{guide.intro}</p>}
+          {guide.intro && <p className="mt-3 text-gray-600 sm:text-lg">{guide.intro}</p>}
+          <p className="mt-2 text-sm text-gray-500">
+            {partCount} {partCount === 1 ? "part" : "parts"}. Select a part for photos, full specifications and an enquiry form.
+          </p>
         </header>
 
         {jumpLinks.length > 1 && (
-          <nav aria-label="Jump to section" className="mb-10">
-            <ul className="flex flex-wrap gap-2">
+          <nav aria-label="Jump to section" className="mt-6">
+            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
               {jumpLinks.map((s) => (
-                <li key={s._key}>
+                <li key={s._key} className="shrink-0">
                   <a
                     href={`#${slugify(s.heading!)}`}
-                    className="inline-block rounded-full border border-accent/30 px-3 py-1 text-xs text-accent hover:bg-primary hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-primary hover:text-white"
                   >
                     {s.heading}
+                    <span className="text-xs opacity-60">{s.parts?.length}</span>
                   </a>
                 </li>
               ))}
@@ -70,7 +80,7 @@ export default async function ApplicationGuidePage({ params }: Props) {
           </nav>
         )}
 
-        <div className="space-y-12">
+        <div className="mt-10 space-y-12">
           {sections.map((section) => (
             <section
               key={section._key}
@@ -78,53 +88,115 @@ export default async function ApplicationGuidePage({ params }: Props) {
               aria-label={section.heading ?? guide.title}
               className="scroll-mt-28"
             >
-              {section.heading && <h2 className="mb-4 text-xl font-bold text-accent">{section.heading}</h2>}
-              <div className="overflow-x-auto">
-                <table className="min-w-full border-collapse border border-accent text-[13px]">
-                  <thead className="text-accent">
-                    <tr>
-                      {["Part", "Fits / description", "Pressure", "OE / cross reference"].map((h) => (
-                        <th key={h} scope="col" className="border border-accent px-3 py-2 text-left font-semibold tracking-[1.5px] uppercase">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {section.parts!.map((part) => (
-                      <tr key={part._key} className="align-top">
-                        <th scope="row" className="border border-accent px-3 py-2 text-left font-normal">
-                          {part.product ? (
-                            <Link href={`/product/${part.product.slug}/`} className="group flex items-center gap-3">
-                              {part.product.image?.asset && (
-                                <SanityImage image={part.product.image} alt="" width={48} sizes="48px" className="size-12 shrink-0 rounded bg-photo object-contain" />
-                              )}
-                              <span className="font-semibold whitespace-nowrap text-accent group-hover:underline">{part.product.title}</span>
-                            </Link>
-                          ) : (
-                            <span className="font-semibold whitespace-nowrap">{part.code}</span>
-                          )}
-                        </th>
-                        <td className="border border-accent px-3 py-2">{part.fits}</td>
-                        <td className="border border-accent px-3 py-2 whitespace-nowrap">{part.pressure}</td>
-                        <td className="border border-accent px-3 py-2">{part.oe}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {section.heading && (
+                <h2 className="mb-4 flex items-baseline gap-3 text-xl font-bold text-accent">
+                  {section.heading}
+                  <span className="text-sm font-normal text-gray-500">
+                    {section.parts!.length} {section.parts!.length === 1 ? "part" : "parts"}
+                  </span>
+                </h2>
+              )}
+              <ul className="divide-y divide-gray-200 overflow-hidden rounded-xl border border-gray-200">
+                {section.parts!.map((part) => (
+                  <PartRow key={part._key} part={part} />
+                ))}
+              </ul>
             </section>
           ))}
         </div>
 
-        <p className="mt-12 text-sm text-gray-600">
-          Can&apos;t see your vehicle?{" "}
-          <Link href="/contact-us/" className="font-semibold text-accent underline">
+        <aside className="mt-14 flex flex-col gap-4 rounded-xl bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-accent">Can&apos;t see your vehicle?</h2>
+            <p className="mt-1 text-sm text-gray-600">Send us the OE number or the old cap&apos;s markings and we&apos;ll find the right cap.</p>
+          </div>
+          <Link href="/contact-us/" className="btn-primary shrink-0 text-center">
             Send us the OE number
-          </Link>{" "}
-          and we&apos;ll find the right cap.
+          </Link>
+        </aside>
+        <p className="mt-6 text-sm">
+          <Link href="/applications/" className="font-medium text-accent hover:underline">
+            ← All vehicle applications
+          </Link>
         </p>
       </div>
     </>
+  );
+}
+
+/**
+ * One part: photo, part number and description on the left; fitment and references on the
+ * right (below on phones). Only fields that have a value are shown. The whole row links to the
+ * product page when the part is linked to one.
+ */
+function PartRow({ part }: { part: Part }) {
+  const product = part.product;
+  const description = product?.partType?.find(Boolean);
+  const pressure = partPressure(part.pressure, product?.pressure);
+  // A "pressure" cell that holds other text (a cross reference) is shown with the details.
+  const misplaced = part.pressure?.trim() && !isPressure(part.pressure) ? [part.pressure.trim()] : [];
+  const details = [...splitList(part.fits), ...misplaced];
+  const oe = oeReference(part.oe);
+  const title = product?.title ?? part.code;
+
+  const body = (
+    <>
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-photo sm:size-20">
+        <SanityImage image={product?.image} alt="" fallbackSrc={PLACEHOLDER_PRODUCT_IMAGE} fill sizes="80px" className="object-contain p-1" />
+      </div>
+      <div className="min-w-0">
+        <p className="font-bold text-accent group-hover:underline">{title}</p>
+        {description && <p className="mt-0.5 text-xs uppercase tracking-wide text-gray-500">{description}</p>}
+        {pressure && (
+          <p className="mt-1.5 inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{pressure}</p>
+        )}
+      </div>
+      {(details.length > 0 || oe) && (
+        <dl className="col-span-2 space-y-2 text-sm sm:col-span-1">
+          {details.length > 0 && <Field label="Details" values={details} />}
+          {oe && oe.values.length > 0 && <Field label={oe.label} values={oe.values} />}
+        </dl>
+      )}
+      {product && (
+        <span aria-hidden="true" className="hidden self-center text-accent transition-transform group-hover:translate-x-1 sm:col-start-4 sm:block">
+          →
+        </span>
+      )}
+    </>
+  );
+  const layout =
+    "grid grid-cols-[4rem_1fr] items-start gap-x-4 gap-y-3 p-4 sm:grid-cols-[5rem_minmax(11rem,16rem)_1fr_auto] sm:items-center sm:gap-x-6";
+
+  return (
+    <li>
+      {product ? (
+        <Link href={`/product/${product.slug}/`} className={`group ${layout} transition-colors hover:bg-surface`}>
+          {body}
+        </Link>
+      ) : (
+        <div className={layout}>{body}</div>
+      )}
+    </li>
+  );
+}
+
+function Field({ label, values }: { label: string; values: string[] }) {
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+      <dt className="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:w-32 sm:pt-1">{label}</dt>
+      <dd className="flex flex-wrap gap-1.5">
+        {values.map((value) =>
+          looksLikeCode(value) ? (
+            <span key={value} className="rounded border border-gray-200 bg-page px-2 py-0.5 font-mono text-xs text-ink">
+              {value}
+            </span>
+          ) : (
+            <span key={value} className="py-0.5 text-sm text-ink">
+              {value}
+            </span>
+          ),
+        )}
+      </dd>
+    </div>
   );
 }

@@ -135,10 +135,10 @@ export const APPLICATION_GUIDES_QUERY = defineQuery(`*[_type == "applicationGuid
 }`);
 
 export const APPLICATION_GUIDE_QUERY = defineQuery(`*[_type == "applicationGuide" && slug.current == $slug][0]{
-  _id, _updatedAt, title, "slug": slug.current, intro,
+  _id, _updatedAt, title, "slug": slug.current, intro, vehicleGroup,
   sections[]{ _key, heading, parts[]{
     _key, code, fits, pressure, oe,
-    "product": product->{ title, "slug": slug.current, "image": images[0]{ ${imageFields} } }
+    "product": product->{ title, "slug": slug.current, partType, pressure, "image": images[0]{ ${imageFields} } }
   } },
   ${seoFields}
 }`);

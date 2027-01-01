@@ -1523,13 +1523,14 @@ export type APPLICATION_GUIDES_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: APPLICATION_GUIDE_QUERY
-// Query: *[_type == "applicationGuide" && slug.current == $slug][0]{  _id, _updatedAt, title, "slug": slug.current, intro,  sections[]{ _key, heading, parts[]{    _key, code, fits, pressure, oe,    "product": product->{ title, "slug": slug.current, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }  } },  seo{ title, description, noIndex, image }}
+// Query: *[_type == "applicationGuide" && slug.current == $slug][0]{  _id, _updatedAt, title, "slug": slug.current, intro, vehicleGroup,  sections[]{ _key, heading, parts[]{    _key, code, fits, pressure, oe,    "product": product->{ title, "slug": slug.current, partType, pressure, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }  } },  seo{ title, description, noIndex, image }}
 export type APPLICATION_GUIDE_QUERY_RESULT = {
   _id: string;
   _updatedAt: string;
   title: string;
   slug: string;
   intro: string | null;
+  vehicleGroup: "agricultural" | "cars" | "commercial" | "other" | null;
   sections: Array<{
     _key: string;
     heading: string | null;
@@ -1542,6 +1543,8 @@ export type APPLICATION_GUIDE_QUERY_RESULT = {
       product: {
         title: string;
         slug: string;
+        partType: Array<string> | null;
+        pressure: Array<string> | null;
         image: {
           asset: SanityImageAssetReference | null;
           hotspot: SanityImageHotspot | null;
@@ -1644,7 +1647,7 @@ declare global {
     '*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]\n  | order(select(slug.current == $slug => 0, 1))[0]{\n  _id, _updatedAt, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }\n}': POST_QUERY_RESULT;
     '{\n  "home": *[_id == "homePage"][0]._updatedAt,\n  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, "kind": coalesce(kind, "news"), _updatedAt },\n  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }\n}': SITEMAP_QUERY_RESULT;
     '*[_type == "applicationGuide" && defined(slug.current)] | order(order asc, title asc){\n  _id, title, "slug": slug.current, intro, vehicleGroup,\n  "makes": sections[defined(heading)].heading,\n  "partCount": count(sections[].parts[]),\n  "photos": (sections[].parts[])[defined(product->images[0].asset)][0...12]{ "image": product->images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }\n}': APPLICATION_GUIDES_QUERY_RESULT;
-    '*[_type == "applicationGuide" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro,\n  sections[]{ _key, heading, parts[]{\n    _key, code, fits, pressure, oe,\n    "product": product->{ title, "slug": slug.current, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }\n  } },\n  seo{ title, description, noIndex, image }\n}': APPLICATION_GUIDE_QUERY_RESULT;
+    '*[_type == "applicationGuide" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro, vehicleGroup,\n  sections[]{ _key, heading, parts[]{\n    _key, code, fits, pressure, oe,\n    "product": product->{ title, "slug": slug.current, partType, pressure, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }\n  } },\n  seo{ title, description, noIndex, image }\n}': APPLICATION_GUIDE_QUERY_RESULT;
     '*[_type == "applicationGuide" && defined(slug.current)]{ "slug": slug.current }': APPLICATION_GUIDE_SLUGS_QUERY_RESULT;
     '*[_type == "localePage" && defined(language)] | order(language asc){\n  _id, _updatedAt, language, title, "checked": translationChecked == true, body, seo{ title, description, noIndex, image }\n}': LOCALE_PAGES_QUERY_RESULT;
     '*[_type == "page" && defined(slug.current)]{ "slug": slug.current }': PAGE_SLUGS_QUERY_RESULT;
