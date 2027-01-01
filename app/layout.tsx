@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
+import { preconnect } from "react-dom";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -43,6 +44,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Product, category and hero photos come from the Sanity CDN: open that connection while the
+  // HTML is still arriving, instead of when the first image is found.
+  preconnect("https://cdn.sanity.io");
   return (
     <html lang="en-GB" className={montserrat.variable}>
       <body>{children}</body>

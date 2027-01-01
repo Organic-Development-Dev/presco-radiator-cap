@@ -4,6 +4,8 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { categoryHref } from "@/lib/links";
 import { buildMetadata } from "@/lib/metadata";
+import { getSiteSettings } from "@/lib/settings";
+import { SITE_NAME } from "@/lib/site";
 import { getPage } from "@/lib/pages";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import { CATEGORY_QUERY } from "@/sanity/lib/queries";
@@ -68,7 +70,7 @@ export async function categoryMetadata(slug: string, searchParams: SearchParams)
     noIndex,
     fallbackDescription:
       category.description ||
-      `Browse ${category.seo?.title || category.title} from Presco Radiator Caps. Filter by application and part type, then enquire for pricing and availability.`,
+      `Browse ${category.seo?.title || category.title} from ${(await getSiteSettings())?.siteName || SITE_NAME}. Filter by vehicle make and pressure rating, or search by part or OE number, then enquire for pricing and availability.`,
     fallbackImage: category.image,
   });
 }

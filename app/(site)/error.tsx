@@ -22,7 +22,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           Go back home
         </Link>
       </div>
-      {error.digest && <p className="mt-8 text-xs text-gray-400">Error reference: {error.digest}</p>}
+      {error.digest && <p className="mt-8 text-xs text-gray-600">Error reference: {error.digest}</p>}
     </section>
   );
 }

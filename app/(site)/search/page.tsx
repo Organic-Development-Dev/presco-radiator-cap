@@ -41,6 +41,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         query: SEARCH_QUERY,
         params: { term: toWildcardTerm(query) },
         tags: ["product"],
+        // Every search term would otherwise become a permanent cache entry.
+        noStore: true,
       })
     : [];
   const results = products ?? [];

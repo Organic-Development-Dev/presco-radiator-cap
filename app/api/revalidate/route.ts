@@ -27,8 +27,10 @@ export async function POST(req: NextRequest) {
     if (!body?._type) {
       return NextResponse.json({ message: "Missing _type" }, { status: 400 });
     }
-    revalidateTag(body._type, "max");
-    if (body.slug) revalidateTag(`${body._type}:${body.slug}`, "max");
+    // Expire now rather than serve one more stale copy: a corrected spec or a deleted product must
+    // not reach the next visitor, or the crawler IndexNow sends below.
+    revalidateTag(body._type, { expire: 0 });
+    if (body.slug) revalidateTag(`${body._type}:${body.slug}`, { expire: 0 });
     const { _type, slug } = body;
     after(async () => {
       // The webhook projection doesn't include a post's type, and guides and news live at different addresses.

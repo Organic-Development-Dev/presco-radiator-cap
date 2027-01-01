@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { Resend } from "resend";
 import { z } from "zod";
 import { verifyTurnstile } from "@/lib/server/turnstile";
+import { client } from "@/sanity/lib/client";
 import { writeClient } from "@/lib/server/writeClient";
 import { describeSource, enquirySource, type EnquirySource } from "@/lib/attribution";
 import { ENQUIRY_TYPES, newEnquiryId } from "@/lib/enquiry";
@@ -39,6 +40,17 @@ const enquirySchema = z.object({
   productTitle: singleLine(z.string().max(200)).optional().or(z.literal("")),
 });
 
+/** The visitor's IP: behind Cloudflare the first x-forwarded-for entry is a Cloudflare edge, not the visitor. */
+function visitorIp(h: Headers): string | undefined {
+  return h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined;
+}
+
+/** The product an enquiry is about, looked up by ID rather than trusting a title sent by the browser. */
+async function productTitle(id: string | undefined): Promise<string | null> {
+  if (!id) return null;
+  return client.fetch<string | null>(`*[_type == "product" && _id == $id][0].title`, { id }).catch(() => null);
+}
+
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -59,10 +71,12 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
       values: echo(formData),
     };
   }
-  const data = parsed.data;
+  // Only a real product's ID and title are kept; anything else is dropped.
+  const title = await productTitle(parsed.data.productId || undefined);
+  const data = { ...parsed.data, productId: title ? parsed.data.productId : "", productTitle: title ?? "" };
 
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = visitorIp(h);
   const source = enquirySource(
     {
       page: formData.get("src_page"),
@@ -156,6 +170,9 @@ export async function subscribeNewsletter(_prev: FormState, formData: FormData):
   if (!parsed.success) {
     return { status: "error", message: parsed.error.issues[0]?.message, fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
+  if (!(await verifyTurnstile(formData.get("cf-turnstile-response")?.toString(), visitorIp(await headers())))) {
+    return { status: "error", message: "Spam check failed. Please try again." };
+  }
 
   const { MAILCHIMP_API_KEY, MAILCHIMP_SERVER_PREFIX, MAILCHIMP_LIST_ID } = process.env;
   if (!MAILCHIMP_API_KEY || !MAILCHIMP_SERVER_PREFIX || !MAILCHIMP_LIST_ID) {
@@ -173,12 +190,18 @@ export async function subscribeNewsletter(_prev: FormState, formData: FormData):
         Authorization: `Basic ${Buffer.from(`any:${MAILCHIMP_API_KEY}`).toString("base64")}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email_address: email, status_if_new: "subscribed" }),
+      // Double opt-in: Mailchimp emails a confirmation link, so nobody is added without their consent.
+      body: JSON.stringify({ email_address: email, status_if_new: "pending" }),
     },
   );
   if (!res.ok) {
     console.error("Mailchimp error", res.status, await res.text());
     return { status: "error", message: "Sorry, we couldn't subscribe you. Please try again later." };
   }
-  return { status: "success", message: "Thanks for subscribing!" };
+  const member = (await res.json().catch(() => null)) as { status?: string } | null;
+  if (member?.status === "subscribed") return { status: "success", message: "You're already subscribed. Thank you!" };
+  if (member?.status === "unsubscribed") {
+    return { status: "error", message: "This address unsubscribed earlier. Please email us if you'd like to rejoin." };
+  }
+  return { status: "success", message: "Thanks! Please check your inbox and click the link to confirm your subscription." };
 }

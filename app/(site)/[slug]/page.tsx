@@ -9,7 +9,8 @@ import { isLocale, localeInfo } from "@/lib/locales";
 import { getLocalePages, languageAlternates } from "@/lib/localePages";
 import { buildMetadata } from "@/lib/metadata";
 import { sanityFetch } from "@/sanity/lib/fetch";
-import { PAGE_QUERY, PAGE_SLUGS_QUERY } from "@/sanity/lib/queries";
+import { PAGE_SLUGS_QUERY } from "@/sanity/lib/queries";
+import { getPage as getPageDoc } from "@/lib/pages";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,7 +19,7 @@ const RESERVED_SLUGS = new Set(["contact-us", "products", "news", "guides", "app
 
 function getPage(slug: string) {
   if (RESERVED_SLUGS.has(slug)) return Promise.resolve(null);
-  return sanityFetch({ query: PAGE_QUERY, params: { slug }, tags: ["page", `page:${slug}`, "teamMember"] });
+  return getPageDoc(slug);
 }
 
 async function getLocalePage(slug: string) {

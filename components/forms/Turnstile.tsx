@@ -37,7 +37,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
- * Cloudflare Turnstile widget, rendered explicitly on mount. (Implicit mode only scans the page
+ * Cloudflare Turnstile widget, rendered explicitly once the visitor starts using the form. (Implicit mode only scans the page
  * once when the script loads, so forms mounted later, e.g. in a dialog or after client-side
  * navigation, never got a token.) Adds a hidden `cf-turnstile-response` input to the
  * surrounding <form>. Renders nothing when no site key is configured (local dev).
@@ -45,7 +45,14 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * Change `resetKey` to get a fresh token, e.g. after a failed submission: tokens are single-use
  * and React resets the form (clearing the hidden input) after every action.
  */
-export function Turnstile({ resetKey }: { resetKey?: unknown }) {
+export function Turnstile({
+  resetKey,
+  quiet = false,
+}: {
+  resetKey?: unknown;
+  /** Show the widget only if Cloudflare needs the visitor to interact (no space reserved). */
+  quiet?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -53,23 +60,33 @@ export function Turnstile({ resetKey }: { resetKey?: unknown }) {
     if (!SITE_KEY || !ref.current) return;
     const el = ref.current;
     let cancelled = false;
-    loadTurnstile()
-      .then((api) => {
-        if (cancelled) return;
-        widgetId.current = api.render(el, { sitekey: SITE_KEY, theme: "auto" });
-      })
-      .catch((err) => console.error(err));
+    // Load on the visitor's first interaction with the form, not on page load: the script is
+    // heavy and costs every visitor (and Lighthouse) main-thread time. Filling in a form takes
+    // far longer than the invisible check, so the token is ready before they can submit.
+    const target: HTMLElement | Document = el.closest("form") ?? document;
+    const events = ["focusin", "pointerdown", "keydown", "touchstart"] as const;
+    const start = () => {
+      events.forEach((type) => target.removeEventListener(type, start));
+      loadTurnstile()
+        .then((api) => {
+          if (cancelled || widgetId.current) return;
+          widgetId.current = api.render(el, { sitekey: SITE_KEY, theme: "auto", ...(quiet ? { appearance: "interaction-only" } : {}) });
+        })
+        .catch((err) => console.error(err));
+    };
+    events.forEach((type) => target.addEventListener(type, start, { passive: true }));
     return () => {
       cancelled = true;
+      events.forEach((type) => target.removeEventListener(type, start));
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, []);
+  }, [quiet]);
 
   useEffect(() => {
     if (resetKey !== undefined && widgetId.current) window.turnstile?.reset(widgetId.current);
   }, [resetKey]);
 
   if (!SITE_KEY) return null;
-  return <div ref={ref} className="min-h-[65px]" />;
+  return <div ref={ref} className={quiet ? "mt-2 empty:mt-0" : "min-h-[65px]"} />;
 }

@@ -279,7 +279,8 @@ export default async function ProductPage({ params }: Props) {
           url,
           description: describe(product, siteName),
           brand: { "@type": "Brand", name: siteName },
-          manufacturer: { "@id": ORGANIZATION_ID },
+          // Inline: the Organization node with this @id is only on the homepage.
+          manufacturer: { "@type": "Organization", "@id": ORGANIZATION_ID, name: siteName, url: SITE_URL },
           ...(images.length ? { image: images.map((img) => urlFor(img).width(1200).url()) } : {}),
           ...(category ? { category: category.title } : {}),
           ...(oeNumbers.length || pressures.length

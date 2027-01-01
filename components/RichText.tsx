@@ -94,7 +94,7 @@ function OptionCards({ head, rows, imageColumn }: { head: string[]; rows: TableR
             )}
           </div>
           <div className="p-5 sm:p-6">
-            <h3 className="text-lg font-bold text-accent">{row.cells?.[titleColumn.i]}</h3>
+            <h2 className="text-lg font-bold text-accent">{row.cells?.[titleColumn.i]}</h2>
             <dl className="mt-3 grid gap-4 sm:grid-cols-2">
               {detailColumns.map(({ label, i }) =>
                 row.cells?.[i]?.trim() ? (
@@ -213,7 +213,9 @@ const components: PortableTextComponents = {
       }
       const href: string = value?.href ?? "#";
       const external = /^https?:\/\//.test(href) || value?.blank;
-      if (href.startsWith("/")) {
+      // Filtered catalogue URLs are served through a rewrite: next/link would keep showing the
+      // static listing (see CLAUDE.md), so those get a plain link and a full page load.
+      if (href.startsWith("/") && !/^\/products\/[^?#]*\?/.test(href)) {
         return (
           <Link href={href} className="text-accent underline underline-offset-2 hover:no-underline">
             {children}

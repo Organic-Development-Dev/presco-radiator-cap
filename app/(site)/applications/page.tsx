@@ -65,10 +65,10 @@ export default async function ApplicationsPage() {
                 <li key={group.value} className="shrink-0">
                   <a
                     href={`#${group.value}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-primary hover:text-white"
+                    className="group inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-primary hover:text-white"
                   >
                     {group.label}
-                    <span className="text-xs opacity-60">{group.guides.length}</span>
+                    <span className="text-xs text-gray-600 group-hover:text-white">{group.guides.length}</span>
                   </a>
                 </li>
               ))}

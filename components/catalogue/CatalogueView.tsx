@@ -182,7 +182,7 @@ function CategoryNav({ categories: flat, activeCategory }: { categories: Categor
               >
                 <span>{category.title}</span>
                 {typeof category.count === "number" && (
-                  <span className={`text-xs ${active ? "text-white/80" : "text-gray-400"}`}>{category.count}</span>
+                  <span className={`text-xs ${active ? "text-white/90" : "text-gray-600"}`}>{category.count}</span>
                 )}
               </Link>
             </li>
