@@ -18,7 +18,7 @@ export function ProductGallery({ images, title }: { images: SanityImageType[]; t
         onClick={() => current?.asset && zoom.current?.showModal()}
         disabled={!current?.asset}
         aria-label={current?.asset ? `Enlarge image of ${title}` : undefined}
-        className="relative block aspect-square w-full overflow-hidden rounded-xl bg-surface enabled:cursor-zoom-in dark:bg-photo"
+        className="relative block aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-photo enabled:cursor-zoom-in"
       >
         <SanityImage
           image={current}
