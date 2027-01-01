@@ -1,6 +1,5 @@
 "use client";
 
-import Form from "next/form";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import type { FacetOption } from "./load-catalogue";
 import { FILTER_PARAMS } from "./params";
@@ -20,6 +19,9 @@ const SEARCH_FROM = 10;
  * GET form so filters live in the URL. Works without JS via the Apply button; with JS it
  * submits shortly after the last change, so ticking several boxes quickly makes one request
  * instead of racing several. Every option carries the number of products it leads to.
+ *
+ * A plain <form>, not next/form: filtered URLs are served through a server rewrite, and a
+ * client-side navigation would keep showing the static listing (see CatalogueView).
  */
 export function FilterForm({ action, makes, pressures }: Props) {
   const id = useId();
@@ -32,9 +34,9 @@ export function FilterForm({ action, makes, pressures }: Props) {
   if (!makes.length && !pressures.length) return null;
 
   return (
-    <Form
-      action={action}
-      scroll={false}
+    <form
+      method="get"
+      action={`${action}#results`}
       onChange={(e) => {
         if ((e.target as HTMLElement).dataset.filterSearch !== undefined) return;
         const form = e.currentTarget;
@@ -49,7 +51,7 @@ export function FilterForm({ action, makes, pressures }: Props) {
       <button type="submit" className={hydrated ? "sr-only" : "btn-primary"}>
         Apply filters
       </button>
-    </Form>
+    </form>
   );
 }
 

@@ -100,7 +100,7 @@ export function CatalogueView({
             </aside>
           </div>
 
-          <section aria-labelledby="results-heading">
+          <section id="results" aria-labelledby="results-heading" className="scroll-mt-28">
             <h2 id="results-heading" className="sr-only">
               Products
             </h2>
@@ -132,9 +132,9 @@ export function CatalogueView({
             {products.length === 0 ? (
               <p className="py-10 text-center">
                 No parts match these filters.{" "}
-                <Link href={basePath} scroll={false} className="font-semibold text-accent underline underline-offset-2">
+                <a href={`${basePath}#results`} className="font-semibold text-accent underline underline-offset-2">
                   Clear filters
-                </Link>{" "}
+                </a>{" "}
                 or{" "}
                 <Link href="/contact-us/" className="font-semibold text-accent underline underline-offset-2">
                   send us the OE number
@@ -204,7 +204,14 @@ function CategoryNav({ categories: flat, activeCategory }: { categories: Categor
   );
 }
 
-/** Selected filters as removable chips, plus "Clear all". Plain links, so they work without JavaScript. */
+/**
+ * Links and the filter form that change ?make=/?pressure=/?page= are plain <a>/<form>, not
+ * next/link or next/form: those URLs reach the filtered route only through a server rewrite, and
+ * the client router would reuse the static listing for them (the URL changed, the page didn't).
+ * A full page load always gets the right results; #results keeps the visitor at the grid.
+ */
+
+/** Selected filters as removable chips, plus "Clear all". */
 function ActiveFilters({
   basePath,
   filters,
@@ -231,21 +238,20 @@ function ActiveFilters({
     <ul className="mb-4 flex flex-wrap items-center gap-2" aria-label="Selected filters">
       {chips.map((chip) => (
         <li key={chip.key}>
-          <Link
-            href={chip.href}
-            scroll={false}
+          <a
+            href={`${chip.href}#results`}
             className="inline-flex items-center gap-1.5 rounded-full bg-primary py-1 pr-2 pl-3 text-sm text-white hover:bg-primary-dark"
           >
             {chip.label}
             <span aria-hidden="true">×</span>
             <span className="sr-only">(remove filter)</span>
-          </Link>
+          </a>
         </li>
       ))}
       <li>
-        <Link href={basePath} scroll={false} className="text-sm font-medium text-accent underline underline-offset-2">
+        <a href={`${basePath}#results`} className="text-sm font-medium text-accent underline underline-offset-2">
           Clear all
-        </Link>
+        </a>
       </li>
     </ul>
   );
@@ -271,10 +277,10 @@ function Pagination({
       <ul className="flex flex-wrap items-center justify-center gap-2">
         {page > 1 && (
           <li>
-            <Link href={catalogueHref(basePath, filters, page - 1)} rel="prev" className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
+            <a href={`${catalogueHref(basePath, filters, page - 1)}#results`} rel="prev" className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
               <span aria-hidden="true">‹</span>
               <span className="sr-only">Previous page</span>
-            </Link>
+            </a>
           </li>
         )}
         {pages.map((p, i) => (
@@ -289,19 +295,19 @@ function Pagination({
                 {p}
               </span>
             ) : (
-              <Link href={catalogueHref(basePath, filters, p)} className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
+              <a href={`${catalogueHref(basePath, filters, p)}#results`} className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
                 <span className="sr-only">Page </span>
                 {p}
-              </Link>
+              </a>
             )}
           </li>
         ))}
         {page < totalPages && (
           <li>
-            <Link href={catalogueHref(basePath, filters, page + 1)} rel="next" className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
+            <a href={`${catalogueHref(basePath, filters, page + 1)}#results`} rel="next" className={`${base} border-gray-200 hover:border-accent hover:text-accent`}>
               <span aria-hidden="true">›</span>
               <span className="sr-only">Next page</span>
-            </Link>
+            </a>
           </li>
         )}
       </ul>
