@@ -16,8 +16,7 @@ import type {
   PAGE_QUERY_RESULT,
   POSTS_QUERY_RESULT,
   POST_QUERY_RESULT,
-  PRODUCTS_QUERY_RESULT,
-  PRODUCT_FACETS_QUERY_RESULT,
+  CATALOGUE_PRODUCTS_QUERY_RESULT,
   PRODUCT_QUERY_RESULT,
   SITE_SETTINGS_QUERY_RESULT,
   SanityImageAssetReference,
@@ -50,9 +49,9 @@ export type LinkTarget = {
 
 export type Seo = NonNullable<PAGE_QUERY_RESULT>["seo"];
 
-export type ProductCard = Item<PRODUCTS_QUERY_RESULT>;
+/** The fields a product card shows (the `productCard` GROQ fragment). */
+export type ProductCard = Pick<Item<CATALOGUE_PRODUCTS_QUERY_RESULT>, "_id" | "title" | "slug" | "image" | "partType">;
 export type Product = NonNullable<PRODUCT_QUERY_RESULT>;
-export type ProductFacets = PRODUCT_FACETS_QUERY_RESULT;
 
 export type Category = Item<CATEGORIES_QUERY_RESULT>;
 export type CategoryDetail = NonNullable<CATEGORY_QUERY_RESULT>;

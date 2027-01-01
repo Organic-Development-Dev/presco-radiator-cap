@@ -5,7 +5,8 @@ import { ProductGrid } from "@/components/ProductCard";
 import type { Category, ProductCard } from "@/lib/types";
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs";
 import { FilterForm } from "./FilterForm";
-import { PAGE_SIZE, catalogueHref, type CatalogueFilters } from "./params";
+import type { FacetOption } from "./load-catalogue";
+import { PAGE_SIZE, catalogueHref, hasFilters, type CatalogueFilters } from "./params";
 
 type Props = {
   title: string;
@@ -14,8 +15,10 @@ type Props = {
   basePath: string;
   categories: Category[];
   activeCategory: string | null;
-  facets: { applications: string[]; partTypes: string[] };
+  facets: { makes: FacetOption[]; pressures: FacetOption[] };
   filters: CatalogueFilters;
+  /** Products left out because they have no vehicle / pressure listed. */
+  hidden: { noMake: number; noPressure: number };
   products: ProductCard[];
   page: number;
   /** Shown full width below the products, e.g. a category's buying guide. */
@@ -32,6 +35,7 @@ export function CatalogueView({
   activeCategory,
   facets,
   filters,
+  hidden,
   products,
   page,
   children,
@@ -39,20 +43,19 @@ export function CatalogueView({
   const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = products.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const activeCount = filters.applications.length + filters.types.length;
+  const activeCount = filters.makes.length + filters.pressures.length;
   // Remount the form when the URL filters change so `defaultChecked` stays in sync.
   const formKey = JSON.stringify(filters);
 
+  // Phones: filters first (they're why the panel is opened), categories after. Desktop: categories first.
   const sidebar = (
-    <div className="space-y-8">
-      <CategoryNav categories={categories} activeCategory={activeCategory} />
-      <FilterForm
-        key={formKey}
-        action={basePath}
-        applications={facets.applications}
-        partTypes={facets.partTypes}
-        selected={filters}
-      />
+    <div className="flex flex-col gap-8">
+      <div className="order-2 lg:order-1">
+        <CategoryNav categories={categories} activeCategory={activeCategory} />
+      </div>
+      <div className="order-1 lg:order-2">
+        <FilterForm key={formKey} action={basePath} makes={facets.makes} pressures={facets.pressures} />
+      </div>
     </div>
   );
 
@@ -101,11 +104,46 @@ export function CatalogueView({
             <h2 id="results-heading" className="sr-only">
               Products
             </h2>
-            <p className="mb-4 text-sm text-gray-500" aria-live="polite">
+            <p className="mb-3 text-sm text-gray-500" aria-live="polite">
               {products.length} {products.length === 1 ? "product" : "products"}
               {activeCount > 0 && " matching your filters"}
             </p>
-            <ProductGrid products={pageItems} preloadCount={2} />
+            {hasFilters(filters) && <ActiveFilters basePath={basePath} filters={filters} facets={facets} />}
+            {(hidden.noMake > 0 || hidden.noPressure > 0) && (
+              <p className="mb-4 rounded-md bg-surface px-3 py-2 text-sm">
+                {hidden.noMake > 0 && (
+                  <>
+                    {hidden.noMake} {hidden.noMake === 1 ? "part has" : "parts have"} no vehicle listed yet, so{" "}
+                    {hidden.noMake === 1 ? "it isn't" : "they aren't"} shown when you filter by make.{" "}
+                  </>
+                )}
+                {hidden.noPressure > 0 && (
+                  <>
+                    {hidden.noPressure} {hidden.noPressure === 1 ? "part has" : "parts have"} no pressure rating listed yet.{" "}
+                  </>
+                )}
+                Can&rsquo;t find your part?{" "}
+                <Link href="/contact-us/" className="font-semibold text-accent underline underline-offset-2">
+                  Send us the OE number
+                </Link>{" "}
+                and we&rsquo;ll match it.
+              </p>
+            )}
+            {products.length === 0 ? (
+              <p className="py-10 text-center">
+                No parts match these filters.{" "}
+                <Link href={basePath} scroll={false} className="font-semibold text-accent underline underline-offset-2">
+                  Clear filters
+                </Link>{" "}
+                or{" "}
+                <Link href="/contact-us/" className="font-semibold text-accent underline underline-offset-2">
+                  send us the OE number
+                </Link>
+                .
+              </p>
+            ) : (
+              <ProductGrid products={pageItems} preloadCount={2} />
+            )}
             {totalPages > 1 && (
               <Pagination basePath={basePath} filters={filters} page={currentPage} totalPages={totalPages} />
             )}
@@ -117,8 +155,16 @@ export function CatalogueView({
   );
 }
 
-function CategoryNav({ categories, activeCategory }: { categories: Category[]; activeCategory: string | null }) {
-  if (!categories.length) return null;
+/** Each top-level category followed by its own subcategories (the query returns them in one flat list). */
+function nestCategories(categories: Category[]): Category[] {
+  const slugs = new Set(categories.map((c) => c.slug));
+  const top = categories.filter((c) => !c.parent || !slugs.has(c.parent));
+  return top.flatMap((parent) => [parent, ...categories.filter((c) => c.parent === parent.slug)]);
+}
+
+function CategoryNav({ categories: flat, activeCategory }: { categories: Category[]; activeCategory: string | null }) {
+  if (!flat.length) return null;
+  const categories = nestCategories(flat);
   const linkClass = (active: boolean) =>
     `flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
       active ? "bg-primary font-semibold text-white" : "hover:bg-surface hover:text-accent"
@@ -155,6 +201,53 @@ function CategoryNav({ categories, activeCategory }: { categories: Category[]; a
         })}
       </ul>
     </nav>
+  );
+}
+
+/** Selected filters as removable chips, plus "Clear all". Plain links, so they work without JavaScript. */
+function ActiveFilters({
+  basePath,
+  filters,
+  facets,
+}: {
+  basePath: string;
+  filters: CatalogueFilters;
+  facets: { makes: FacetOption[]; pressures: FacetOption[] };
+}) {
+  const label = (options: FacetOption[], value: string) => options.find((o) => o.value === value)?.label ?? value;
+  const chips = [
+    ...filters.makes.map((m) => ({
+      key: `make-${m}`,
+      label: label(facets.makes, m),
+      href: catalogueHref(basePath, { ...filters, makes: filters.makes.filter((x) => x !== m) }),
+    })),
+    ...filters.pressures.map((p) => ({
+      key: `pressure-${p}`,
+      label: label(facets.pressures, String(p)),
+      href: catalogueHref(basePath, { ...filters, pressures: filters.pressures.filter((x) => x !== p) }),
+    })),
+  ];
+  return (
+    <ul className="mb-4 flex flex-wrap items-center gap-2" aria-label="Selected filters">
+      {chips.map((chip) => (
+        <li key={chip.key}>
+          <Link
+            href={chip.href}
+            scroll={false}
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary py-1 pr-2 pl-3 text-sm text-white hover:bg-primary-dark"
+          >
+            {chip.label}
+            <span aria-hidden="true">×</span>
+            <span className="sr-only">(remove filter)</span>
+          </Link>
+        </li>
+      ))}
+      <li>
+        <Link href={basePath} scroll={false} className="text-sm font-medium text-accent underline underline-offset-2">
+          Clear all
+        </Link>
+      </li>
+    </ul>
   );
 }
 

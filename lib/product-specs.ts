@@ -46,7 +46,7 @@ export function oeAlternative(oe: string): string | null {
 
 export type Pressure = { bar: number; psi: number; kPa: number };
 
-const PSI_PER_BAR = 14.5038;
+export const PSI_PER_BAR = 14.5038;
 const round = (n: number, dp: number) => Number(n.toFixed(dp));
 
 /**
