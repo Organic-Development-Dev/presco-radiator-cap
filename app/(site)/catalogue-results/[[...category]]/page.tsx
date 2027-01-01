@@ -5,7 +5,7 @@ import type { SearchParams } from "@/components/catalogue/params";
 
 /*
  * Filtered / paginated catalogue views, rendered on demand. Not linked directly: next.config
- * rewrites /products/?… and /product-category/<slug>/?… here (when ?application=, ?type= or
+ * rewrites /products/?… and /products/<slug>/?… here (when ?application=, ?type= or
  * ?page= is present), so the visitor keeps the original URL. Canonical and noindex come from
  * catalogueSeo and point at the public URLs, never at this path.
  */

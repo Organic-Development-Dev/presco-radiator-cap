@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { postHref } from "@/lib/links";
 import { BrandPlaceholder } from "@/components/BrandPlaceholder";
 import { SanityImage } from "@/components/SanityImage";
 import type { PostCard } from "@/lib/types";
@@ -17,7 +18,7 @@ export function LatestNews({ posts, heading }: { posts: PostCard[]; heading?: st
       <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:px-0">
         {posts.map((post) => (
           <li key={post._id} className="w-4/5 shrink-0 snap-center sm:w-auto">
-            <Link href={`/blog/${post.slug}/`} className="group block">
+            <Link href={postHref(post.slug, post.kind)} className="group block">
               <div className="relative aspect-[285/235] overflow-hidden rounded-2xl bg-surface">
                 {post.mainImage?.asset ? (
                   <SanityImage

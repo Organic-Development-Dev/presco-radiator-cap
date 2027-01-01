@@ -47,7 +47,7 @@ const TOPICS = [
   {name: 'AdBlue caps', match: 'adblue|ad blue'},
   {name: 'Part numbers (PAG, PRC…)', match: String.raw`\b(pag|prc)\s?\d`},
 ]
-const KEY_PAGES = ['/', '/products/', '/product-category/radiator/', '/product/pag888/']
+const KEY_PAGES = ['/', '/products/', '/products/tractor-radiator-caps/', '/product/pag888/']
 
 // ---------- dates ----------
 const arg = process.argv.find((a) => a.startsWith('--month='))?.slice(8)

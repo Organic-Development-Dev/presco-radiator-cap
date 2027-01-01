@@ -14,7 +14,7 @@ const seoFields = /* groq */ `seo{ title, description, noIndex, image }`;
 
 
 /** A link's target: an internal document (resolved to a URL in lib/links.ts) or a raw URL. */
-const linkTarget = /* groq */ `"internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url`;
+const linkTarget = /* groq */ `"internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url`;
 const navLinkFields = /* groq */ `_key, label, anchor, ${linkTarget}`;
 
 export const SITE_SETTINGS_QUERY = defineQuery(`*[_id == "siteSettings"][0]{
@@ -116,7 +116,7 @@ export const PAGE_QUERY = defineQuery(`*[_type == "page" && slug.current == $slu
 /** Posts, newest first; $kind "guide" or "news" to filter (null for all). Posts without a type are news. */
 export const POSTS_QUERY = defineQuery(`*[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]
   | order(publishedAt desc)[0...$limit]{
-    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ ${imageFields} }
+    _id, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ ${imageFields} }
   }`);
 
 export const POST_QUERY = defineQuery(`*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]
@@ -128,7 +128,7 @@ export const SITEMAP_QUERY = defineQuery(`{
   "home": *[_id == "homePage"][0]._updatedAt,
   "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
   "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
-  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
+  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, "kind": coalesce(kind, "news"), _updatedAt },
   "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
   "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
   "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }
@@ -161,7 +161,7 @@ export const PAGE_SLUGS_QUERY = defineQuery(
 );
 
 export const POST_SLUGS_QUERY = defineQuery(
-  `*[_type == "post" && defined(slug.current)]{ "slug": slug.current }`,
+  `*[_type == "post" && defined(slug.current)]{ "slug": slug.current, "kind": coalesce(kind, "news") }`,
 );
 
 /** The posts of the same type (news or guide) either side of $slug by publish date (for previous / next links). */

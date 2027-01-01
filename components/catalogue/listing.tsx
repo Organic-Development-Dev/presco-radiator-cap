@@ -2,6 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { categoryHref } from "@/lib/links";
 import { buildMetadata } from "@/lib/metadata";
 import { getPage } from "@/lib/pages";
 import { sanityFetch } from "@/sanity/lib/fetch";
@@ -13,7 +14,7 @@ import { catalogueSeo, type SearchParams } from "./params";
 
 /*
  * Rendering for the catalogue listings, shared by two kinds of route:
- * - /products/ and /product-category/[slug]/ render the unfiltered first page with no
+ * - /products/ and /products/[slug]/ render the unfiltered first page with no
  *   searchParams, so they're prerendered as static HTML (the indexable entry pages).
  * - Filtered or paginated URLs (?application=, ?type=, ?page=) are rewritten in next.config
  *   to /catalogue-results/[[...category]]/, which reads searchParams and renders on demand.
@@ -59,7 +60,7 @@ export async function ProductsListing({ searchParams }: { searchParams: SearchPa
 export async function categoryMetadata(slug: string, searchParams: SearchParams): Promise<Metadata> {
   const category = await getCategory(slug);
   if (!category) return {};
-  const { path, noIndex, titleSuffix } = catalogueSeo(`/product-category/${category.slug}/`, searchParams);
+  const { path, noIndex, titleSuffix } = catalogueSeo(categoryHref(category.slug), searchParams);
   return buildMetadata({
     title: `${category.seo?.title || category.title}${titleSuffix}`,
     seo: category.seo ? { ...category.seo, title: null } : null,
@@ -80,13 +81,13 @@ export async function CategoryListing({ slug, searchParams }: { slug: string; se
     getPage(PRODUCTS_SLUG),
   ]);
   const productsTitle = productsPage?.title ?? DEFAULT_PRODUCTS_TITLE;
-  const { noIndex } = catalogueSeo(`/product-category/${category.slug}/`, searchParams);
+  const { noIndex } = catalogueSeo(categoryHref(category.slug), searchParams);
   return (
     <CatalogueView
       title={category.heading || category.title}
       intro={category.description}
       breadcrumbs={[{ label: productsTitle, href: PRODUCTS_PATH }, { label: category.title }]}
-      basePath={`/product-category/${category.slug}/`}
+      basePath={categoryHref(category.slug)}
       activeCategory={category.slug}
       {...data}
     >

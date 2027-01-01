@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 import { after, type NextRequest, NextResponse } from "next/server";
 import { parseBody } from "next-sanity/webhook";
 import { pathsFor, submitIndexNow } from "@/lib/indexnow";
+import { client } from "@/sanity/lib/client";
 
 /**
  * Sanity GROQ-powered webhook target. Configure in sanity.io/manage -> API -> Webhooks:
@@ -28,8 +29,16 @@ export async function POST(req: NextRequest) {
     }
     revalidateTag(body._type, "max");
     if (body.slug) revalidateTag(`${body._type}:${body.slug}`, "max");
-    const paths = pathsFor({ _type: body._type, slug: body.slug });
-    if (paths.length) after(() => submitIndexNow(paths));
+    const { _type, slug } = body;
+    after(async () => {
+      // The webhook projection doesn't include a post's type, and guides and news live at different addresses.
+      const kind =
+        _type === "post" && slug
+          ? await client.fetch<string | null>(`*[_type == "post" && slug.current == $slug][0].kind`, { slug }).catch(() => null)
+          : null;
+      const paths = pathsFor({ _type, slug, kind });
+      if (paths.length) await submitIndexNow(paths);
+    });
     return NextResponse.json({ revalidated: [body._type, body.slug].filter(Boolean) });
   } catch (err) {
     console.error("Revalidate webhook failed", err);

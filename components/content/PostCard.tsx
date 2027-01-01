@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { postHref } from "@/lib/links";
 import { BrandPlaceholder } from "@/components/BrandPlaceholder";
 import { SanityImage } from "@/components/SanityImage";
 import type { PostCard as PostCardType } from "@/lib/types";
@@ -6,7 +7,7 @@ import { PostDate } from "./PostDate";
 
 /** News list item: image left on desktop, stacked on mobile. The whole card is one link. */
 export function PostCard({ post }: { post: PostCardType }) {
-  const href = `/blog/${post.slug}/`;
+  const href = postHref(post.slug, post.kind);
   return (
     <article className="group relative grid gap-4 md:grid-cols-3 md:gap-6">
       <div className="relative aspect-[361/207] overflow-hidden rounded-lg bg-surface">

@@ -43,7 +43,7 @@ export type SanityImage = {
 
 /** A link target as returned by the `linkTarget` GROQ fragment (see lib/links.ts). */
 export type LinkTarget = {
-  internal?: { _type: string; slug?: string | null } | null;
+  internal?: { _type: string; slug?: string | null; kind?: string | null } | null;
   url?: string | null;
   anchor?: string | null;
 };

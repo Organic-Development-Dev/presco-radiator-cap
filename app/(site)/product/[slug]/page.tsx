@@ -10,6 +10,7 @@ import { ProductGallery } from "@/components/catalogue/ProductGallery";
 import { ProductGrid } from "@/components/ProductCard";
 import { RichText } from "@/components/RichText";
 import { ORGANIZATION_ID } from "@/components/SiteJsonLd";
+import { categoryHref } from "@/lib/links";
 import { buildMetadata } from "@/lib/metadata";
 import { getPage } from "@/lib/pages";
 import { getSiteSettings } from "@/lib/settings";
@@ -156,7 +157,7 @@ export default async function ProductPage({ params }: Props) {
 
   const crumbs: Crumb[] = [
     { label: productsPage?.title ?? "Products & Solutions", href: "/products/" },
-    ...(category ? [{ label: category.title, href: `/product-category/${category.slug}/` }] : []),
+    ...(category ? [{ label: category.title, href: categoryHref(category.slug) }] : []),
     { label: product.title },
   ];
 
@@ -182,7 +183,7 @@ export default async function ProductPage({ params }: Props) {
                 <>
                   {" "}
                   See the{" "}
-                  <Link href={`/product-category/${guideCategory.slug}/#buying-guide`} className="text-accent underline">
+                  <Link href={`${categoryHref(guideCategory.slug)}#buying-guide`} className="text-accent underline">
                     {guideCategory.label} buying guide
                   </Link>
                   .

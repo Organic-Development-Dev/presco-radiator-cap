@@ -9,13 +9,13 @@ import { SITE_URL } from "./site";
 export const INDEXNOW_KEY = "4944ac90ad2a7f7330973d1ea00ca7cf";
 
 /** The public pages a published document appears on (empty when it has no page of its own). */
-export function pathsFor(doc: { _type: string; slug?: string | null }): string[] {
-  const href = documentHref(doc._type, doc.slug);
+export function pathsFor(doc: { _type: string; slug?: string | null; kind?: string | null }): string[] {
+  const href = documentHref(doc._type, doc.slug, doc.kind);
   if (!href) return [];
   // A product or category change also changes the catalogue listing.
   if (doc._type === "product" || doc._type === "productCategory") return [href, "/products/"];
-  // The webhook doesn't send whether a post is a guide, so both listings are pinged.
-  if (doc._type === "post") return [href, "/news/", "/guides/"];
+  // Guides appear on /guides/, news posts on /news/.
+  if (doc._type === "post") return [href, doc.kind === "guide" ? "/guides/" : "/news/"];
   if (doc._type === "applicationGuide") return [href, "/applications/"];
   return [href];
 }
