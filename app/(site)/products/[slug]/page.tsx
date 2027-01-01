@@ -5,7 +5,7 @@ import { CATEGORIES_QUERY } from "@/sanity/lib/queries";
 
 /*
  * Unfiltered first page only, so every category is prerendered (no searchParams). Filtered
- * and paginated views are rewritten to /catalogue-results/<slug>/ in next.config: see
+ * and paginated views are rewritten to /catalogue-results/<slug>/ in next.config (old /product-category/<slug>/ addresses redirect here): see
  * components/catalogue/listing.tsx.
  */
 

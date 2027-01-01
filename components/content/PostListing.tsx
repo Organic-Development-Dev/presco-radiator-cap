@@ -9,7 +9,7 @@ import { POSTS_QUERY } from "@/sanity/lib/queries";
 
 /*
  * /news/ (every post) and /guides/ (posts marked "Guide"). Title, intro and SEO come from the
- * `page` document with the same slug; posts stay at /blog/<slug>/ either way.
+ * `page` document with the same slug; guides are at /guides/<slug>/, news posts at /blog/<slug>/.
  */
 type Listing = { slug: string; defaultTitle: string; kind: "guide" | null; empty: string };
 

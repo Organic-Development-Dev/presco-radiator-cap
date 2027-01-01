@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { categoryHref } from "@/lib/links";
 import type { ReactNode } from "react";
 import { ProductGrid } from "@/components/ProductCard";
 import type { Category, ProductCard } from "@/lib/types";
@@ -21,7 +22,7 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Shared layout for /products/ and /product-category/[slug]/: filter sidebar + paginated grid. */
+/** Shared layout for /products/ and /products/[slug]/: filter sidebar + paginated grid. */
 export function CatalogueView({
   title,
   intro,
@@ -140,7 +141,7 @@ function CategoryNav({ categories, activeCategory }: { categories: Category[]; a
           return (
             <li key={category._id} className={category.parent ? "pl-3" : undefined}>
               <Link
-                href={`/product-category/${category.slug}/`}
+                href={categoryHref(category.slug)}
                 className={linkClass(active)}
                 aria-current={active ? "page" : undefined}
               >

@@ -7,7 +7,8 @@ describe("documentHref", () => {
     expect(documentHref("page", "about-us")).toBe("/about-us/");
     expect(documentHref("post", "exhibitions-2020")).toBe("/blog/exhibitions-2020/");
     expect(documentHref("product", "prc820")).toBe("/product/prc820/");
-    expect(documentHref("productCategory", "auto")).toBe("/product-category/auto/");
+    expect(documentHref("post", "how-to-read", "guide")).toBe("/guides/how-to-read/");
+    expect(documentHref("productCategory", "tractor-caps")).toBe("/products/tractor-caps/");
   });
   it("returns null without a slug or for unknown types", () => {
     expect(documentHref("page", null)).toBeNull();
@@ -23,6 +24,9 @@ describe("resolveHref", () => {
     expect(resolveHref({ url: "https://example.com" })).toBe("https://example.com");
     expect(resolveHref({})).toBeNull();
     expect(resolveHref(null)).toBeNull();
+  });
+  it("sends internal links to guides to /guides/", () => {
+    expect(resolveHref({ internal: { _type: "post", slug: "how-to-read", kind: "guide" } })).toBe("/guides/how-to-read/");
   });
   it("appends an anchor, replacing any existing one", () => {
     expect(resolveHref({ internal: { _type: "page", slug: "about-us" }, anchor: "team" })).toBe("/about-us/#team");

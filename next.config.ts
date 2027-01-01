@@ -94,13 +94,13 @@ const nextConfig: NextConfig = {
   async rewrites() {
     // Catalogue listings: the unfiltered first page is static; any filter or page parameter
     // is served by the on-demand /catalogue-results/ route, keeping the visitor's URL.
-    // beforeFiles, so these win over the static /products/ and /product-category/[slug]/ pages.
+    // beforeFiles, so these win over the static /products/ and /products/[slug]/ pages.
     const params = ["application", "type", "page"]; // = FILTER_PARAMS in components/catalogue/params.ts
     return {
       beforeFiles: params.flatMap((key) => [
         { source: "/products/", has: [{ type: "query" as const, key }], destination: "/catalogue-results/" },
         {
-          source: "/product-category/:slug/",
+          source: "/products/:slug/",
           has: [{ type: "query" as const, key }],
           destination: "/catalogue-results/:slug/",
         },
@@ -127,7 +127,10 @@ const nextConfig: NextConfig = {
       { source: "/product-tag/:path*", destination: "/products/", permanent: true },
       // WordPress search (/?s=...) -> site search
       { source: "/", has: [{ type: "query", key: "s", value: "(?<q>.+)" }], destination: "/search/?q=:q", permanent: true },
+      // Old category addresses (/product-category/<old-slug>/) map to /products/<slug>/ through
+      // Sanity redirect documents above; anything left over lands on the catalogue.
       ...(await sanityRedirects()),
+      { source: "/product-category/:path*", destination: "/products/", permanent: true },
     ];
   },
 };

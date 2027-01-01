@@ -756,7 +756,7 @@ export type AllSanitySchemaTypes =
 
 // Source: sanity/lib/queries.ts
 // Variable: SITE_SETTINGS_QUERY
-// Query: *[_id == "siteSettings"][0]{  siteName, legalName, email, phone, fax, address, openingHours, mapEmbedUrl, socialLinks,  footerText, newsletterHeading, newsletterText, copyright,  defaultSeo{ title, description, image },  mainMenu[]{ _key, label, kind, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url, children[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } },  footerMenus[]{ _key, title, links[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } }}
+// Query: *[_id == "siteSettings"][0]{  siteName, legalName, email, phone, fax, address, openingHours, mapEmbedUrl, socialLinks,  footerText, newsletterHeading, newsletterText, copyright,  defaultSeo{ title, description, image },  mainMenu[]{ _key, label, kind, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url, children[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url } },  footerMenus[]{ _key, title, links[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url } }}
 export type SITE_SETTINGS_QUERY_RESULT =
   | {
       siteName: null;
@@ -856,30 +856,37 @@ export type SITE_SETTINGS_QUERY_RESULT =
           | {
               _type: "applicationGuide";
               slug: string;
+              kind: null;
             }
           | {
               _type: "homePage";
               slug: null;
+              kind: null;
             }
           | {
               _type: "localePage";
               slug: "ar" | "de" | "es" | "fr" | "it" | "pt" | "zh";
+              kind: null;
             }
           | {
               _type: "page";
               slug: string;
+              kind: null;
             }
           | {
               _type: "post";
               slug: string;
+              kind: "guide" | "news" | null;
             }
           | {
               _type: "product";
               slug: string;
+              kind: null;
             }
           | {
               _type: "productCategory";
               slug: string;
+              kind: null;
             }
           | null;
         url: string | null;
@@ -891,30 +898,37 @@ export type SITE_SETTINGS_QUERY_RESULT =
             | {
                 _type: "applicationGuide";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "homePage";
                 slug: null;
+                kind: null;
               }
             | {
                 _type: "localePage";
                 slug: "ar" | "de" | "es" | "fr" | "it" | "pt" | "zh";
+                kind: null;
               }
             | {
                 _type: "page";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "post";
                 slug: string;
+                kind: "guide" | "news" | null;
               }
             | {
                 _type: "product";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "productCategory";
                 slug: string;
+                kind: null;
               }
             | null;
           url: string | null;
@@ -931,30 +945,37 @@ export type SITE_SETTINGS_QUERY_RESULT =
             | {
                 _type: "applicationGuide";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "homePage";
                 slug: null;
+                kind: null;
               }
             | {
                 _type: "localePage";
                 slug: "ar" | "de" | "es" | "fr" | "it" | "pt" | "zh";
+                kind: null;
               }
             | {
                 _type: "page";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "post";
                 slug: string;
+                kind: "guide" | "news" | null;
               }
             | {
                 _type: "product";
                 slug: string;
+                kind: null;
               }
             | {
                 _type: "productCategory";
                 slug: string;
+                kind: null;
               }
             | null;
           url: string | null;
@@ -965,7 +986,7 @@ export type SITE_SETTINGS_QUERY_RESULT =
 
 // Source: sanity/lib/queries.ts
 // Variable: HOME_PAGE_QUERY
-// Query: *[_id == "homePage"][0]{  heading,  heroSlides[defined(image.asset)]{ _key, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, mobileImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },  featuresHeading,  features[]{ _key, title, text, icon{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },  productsHeading,  productTiles[defined(image.asset)]{ _key, label, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },  intro,  newsHeading,  testimonialsHeading,  testimonialsSubheading,  testimonials[]->{ _id, quote, name, role, company },  seo{ title, description, noIndex, image }}
+// Query: *[_id == "homePage"][0]{  heading,  heroSlides[defined(image.asset)]{ _key, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, mobileImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url },  featuresHeading,  features[]{ _key, title, text, icon{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },  productsHeading,  productTiles[defined(image.asset)]{ _key, label, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url },  intro,  newsHeading,  testimonialsHeading,  testimonialsSubheading,  testimonials[]->{ _id, quote, name, role, company },  seo{ title, description, noIndex, image }}
 export type HOME_PAGE_QUERY_RESULT =
   | {
       heading: null;
@@ -1080,30 +1101,37 @@ export type HOME_PAGE_QUERY_RESULT =
           | {
               _type: "applicationGuide";
               slug: string;
+              kind: null;
             }
           | {
               _type: "homePage";
               slug: null;
+              kind: null;
             }
           | {
               _type: "localePage";
               slug: "ar" | "de" | "es" | "fr" | "it" | "pt" | "zh";
+              kind: null;
             }
           | {
               _type: "page";
               slug: string;
+              kind: null;
             }
           | {
               _type: "post";
               slug: string;
+              kind: "guide" | "news" | null;
             }
           | {
               _type: "product";
               slug: string;
+              kind: null;
             }
           | {
               _type: "productCategory";
               slug: string;
+              kind: null;
             }
           | null;
         url: string | null;
@@ -1138,10 +1166,12 @@ export type HOME_PAGE_QUERY_RESULT =
           | {
               _type: "page";
               slug: string;
+              kind: null;
             }
           | {
               _type: "productCategory";
               slug: string;
+              kind: null;
             }
           | null;
         url: null;
@@ -1389,11 +1419,12 @@ export type PAGE_QUERY_RESULT = {
 
 // Source: sanity/lib/queries.ts
 // Variable: POSTS_QUERY
-// Query: *[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]  | order(publishedAt desc)[0...$limit]{    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }  }
+// Query: *[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]  | order(publishedAt desc)[0...$limit]{    _id, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }  }
 export type POSTS_QUERY_RESULT = Array<{
   _id: string;
   title: string;
   slug: string;
+  kind: "guide" | "news";
   publishedAt: string;
   excerpt: string | null;
   mainImage: {
@@ -1442,7 +1473,7 @@ export type POST_QUERY_RESULT = {
 
 // Source: sanity/lib/queries.ts
 // Variable: SITEMAP_QUERY
-// Query: {  "home": *[_id == "homePage"][0]._updatedAt,  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }}
+// Query: {  "home": *[_id == "homePage"][0]._updatedAt,  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, "kind": coalesce(kind, "news"), _updatedAt },  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }}
 export type SITEMAP_QUERY_RESULT = {
   home: string | null;
   products: Array<{
@@ -1455,6 +1486,7 @@ export type SITEMAP_QUERY_RESULT = {
   }>;
   posts: Array<{
     slug: string;
+    kind: "guide" | "news";
     _updatedAt: string;
   }>;
   pages: Array<{
@@ -1569,9 +1601,10 @@ export type PAGE_SLUGS_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: POST_SLUGS_QUERY
-// Query: *[_type == "post" && defined(slug.current)]{ "slug": slug.current }
+// Query: *[_type == "post" && defined(slug.current)]{ "slug": slug.current, "kind": coalesce(kind, "news") }
 export type POST_SLUGS_QUERY_RESULT = Array<{
   slug: string;
+  kind: "guide" | "news";
 }>;
 
 // Source: sanity/lib/queries.ts
@@ -1591,8 +1624,8 @@ export type POST_NEIGHBOURS_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '*[_id == "siteSettings"][0]{\n  siteName, legalName, email, phone, fax, address, openingHours, mapEmbedUrl, socialLinks,\n  footerText, newsletterHeading, newsletterText, copyright,\n  defaultSeo{ title, description, image },\n  mainMenu[]{ _key, label, kind, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url, children[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } },\n  footerMenus[]{ _key, title, links[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url } }\n}': SITE_SETTINGS_QUERY_RESULT;
-    '*[_id == "homePage"][0]{\n  heading,\n  heroSlides[defined(image.asset)]{ _key, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, mobileImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },\n  featuresHeading,\n  features[]{ _key, title, text, icon{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },\n  productsHeading,\n  productTiles[defined(image.asset)]{ _key, label, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language) }, url },\n  intro,\n  newsHeading,\n  testimonialsHeading,\n  testimonialsSubheading,\n  testimonials[]->{ _id, quote, name, role, company },\n  seo{ title, description, noIndex, image }\n}': HOME_PAGE_QUERY_RESULT;
+    '*[_id == "siteSettings"][0]{\n  siteName, legalName, email, phone, fax, address, openingHours, mapEmbedUrl, socialLinks,\n  footerText, newsletterHeading, newsletterText, copyright,\n  defaultSeo{ title, description, image },\n  mainMenu[]{ _key, label, kind, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url, children[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url } },\n  footerMenus[]{ _key, title, links[]{ _key, label, anchor, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url } }\n}': SITE_SETTINGS_QUERY_RESULT;
+    '*[_id == "homePage"][0]{\n  heading,\n  heroSlides[defined(image.asset)]{ _key, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, mobileImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url },\n  featuresHeading,\n  features[]{ _key, title, text, icon{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },\n  productsHeading,\n  productTiles[defined(image.asset)]{ _key, label, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, "internal": internal->{ _type, "slug": coalesce(slug.current, language), kind }, url },\n  intro,\n  newsHeading,\n  testimonialsHeading,\n  testimonialsSubheading,\n  testimonials[]->{ _id, quote, name, role, company },\n  seo{ title, description, noIndex, image }\n}': HOME_PAGE_QUERY_RESULT;
     '*[_type == "productCategory" && hidden != true]\n  | order(coalesce(order, 999) asc, title asc){\n    _id, title, "slug": slug.current, "parent": parent->slug.current,\n    "count": count(*[_type == "product" && references(^._id)])\n  }': CATEGORIES_QUERY_RESULT;
     '*[_type == "productCategory" && slug.current == $slug][0]{\n  _id, title, heading, "slug": slug.current, description, image{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, guide, faqs[]{ _key, question, answer }, seo{ title, description, noIndex, image }\n}': CATEGORY_QUERY_RESULT;
     '*[_type == "product"\n  && ($category == null || $category in categories[]->slug.current)\n  && (count($applications) == 0 || count((applications[])[@ in $applications]) > 0)\n  && (count($partTypes) == 0 || count((partType[])[@ in $partTypes]) > 0)\n] | order(title asc){ \n  _id,\n  title,\n  "slug": slug.current,\n  "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  partType\n }': PRODUCTS_QUERY_RESULT;
@@ -1602,15 +1635,15 @@ declare global {
     '*[_type == "product" && defined(slug.current)]{ "slug": slug.current, _updatedAt }': PRODUCT_SLUGS_QUERY_RESULT;
     '*[_type == "product" && (\n  title match $term ||\n  oeNumbers[] match $term ||\n  applications[] match $term ||\n  partType[] match $term ||\n  modelInfo[] match $term ||\n  pt::text(summary) match $term\n)] | score(boost(title match $term, 5), boost(oeNumbers[] match $term, 3))\n  | order(_score desc, title asc)[0...60]{ \n  _id,\n  title,\n  "slug": slug.current,\n  "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions },\n  partType\n }': SEARCH_QUERY_RESULT;
     '*[_type == "page" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro, heroImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body,\n  teamHeading,\n  teamMembers[]->{ _id, name, role, email, bio, photo{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } },\n  seo{ title, description, noIndex, image }\n}': PAGE_QUERY_RESULT;
-    '*[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]\n  | order(publishedAt desc)[0...$limit]{\n    _id, title, "slug": slug.current, publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }\n  }': POSTS_QUERY_RESULT;
+    '*[_type == "post" && defined(slug.current) && ($kind == null || coalesce(kind, "news") == $kind)]\n  | order(publishedAt desc)[0...$limit]{\n    _id, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }\n  }': POSTS_QUERY_RESULT;
     '*[_type == "post" && (slug.current == $slug || $slug in previousSlugs)]\n  | order(select(slug.current == $slug => 0, 1))[0]{\n  _id, _updatedAt, title, "slug": slug.current, "kind": coalesce(kind, "news"), publishedAt, excerpt, mainImage{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions }, body, seo{ title, description, noIndex, image }\n}': POST_QUERY_RESULT;
-    '{\n  "home": *[_id == "homePage"][0]._updatedAt,\n  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }\n}': SITEMAP_QUERY_RESULT;
+    '{\n  "home": *[_id == "homePage"][0]._updatedAt,\n  "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, "kind": coalesce(kind, "news"), _updatedAt },\n  "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },\n  "locales": *[_type == "localePage" && translationChecked == true && seo.noIndex != true]{ "slug": language, _updatedAt }\n}': SITEMAP_QUERY_RESULT;
     '*[_type == "applicationGuide" && defined(slug.current)] | order(order asc, title asc){\n  _id, title, "slug": slug.current, intro,\n  "makes": sections[defined(heading)].heading,\n  "partCount": count(sections[].parts[])\n}': APPLICATION_GUIDES_QUERY_RESULT;
     '*[_type == "applicationGuide" && slug.current == $slug][0]{\n  _id, _updatedAt, title, "slug": slug.current, intro,\n  sections[]{ _key, heading, parts[]{\n    _key, code, fits, pressure, oe,\n    "product": product->{ title, "slug": slug.current, "image": images[0]{ asset, hotspot, crop, alt, "lqip": asset->metadata.lqip, "dimensions": asset->metadata.dimensions } }\n  } },\n  seo{ title, description, noIndex, image }\n}': APPLICATION_GUIDE_QUERY_RESULT;
     '*[_type == "applicationGuide" && defined(slug.current)]{ "slug": slug.current }': APPLICATION_GUIDE_SLUGS_QUERY_RESULT;
     '*[_type == "localePage" && defined(language)] | order(language asc){\n  _id, _updatedAt, language, title, "checked": translationChecked == true, body, seo{ title, description, noIndex, image }\n}': LOCALE_PAGES_QUERY_RESULT;
     '*[_type == "page" && defined(slug.current)]{ "slug": slug.current }': PAGE_SLUGS_QUERY_RESULT;
-    '*[_type == "post" && defined(slug.current)]{ "slug": slug.current }': POST_SLUGS_QUERY_RESULT;
+    '*[_type == "post" && defined(slug.current)]{ "slug": slug.current, "kind": coalesce(kind, "news") }': POST_SLUGS_QUERY_RESULT;
     '*[_type == "post" && slug.current == $slug][0]{\n  "newer": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt > ^.publishedAt]\n    | order(publishedAt asc)[0]{ title, "slug": slug.current },\n  "older": *[_type == "post" && defined(slug.current) && coalesce(kind, "news") == coalesce(^.kind, "news") && publishedAt < ^.publishedAt]\n    | order(publishedAt desc)[0]{ title, "slug": slug.current }\n}': POST_NEIGHBOURS_QUERY_RESULT;
   }
 }

@@ -6,7 +6,9 @@ describe("pathsFor", () => {
   it("maps documents to their public pages and the listings they appear on", () => {
     expect(pathsFor({ _type: "homePage" })).toEqual(["/"]);
     expect(pathsFor({ _type: "product", slug: "pag888" })).toEqual(["/product/pag888/", "/products/"]);
-    expect(pathsFor({ _type: "post", slug: "news-1" })).toEqual(["/blog/news-1/", "/news/", "/guides/"]);
+    expect(pathsFor({ _type: "post", slug: "news-1" })).toEqual(["/blog/news-1/", "/news/"]);
+    expect(pathsFor({ _type: "post", slug: "how-to", kind: "guide" })).toEqual(["/guides/how-to/", "/guides/"]);
+    expect(pathsFor({ _type: "productCategory", slug: "tractor-caps" })).toEqual(["/products/tractor-caps/", "/products/"]);
     expect(pathsFor({ _type: "localePage", slug: "de" })).toEqual(["/de/"]);
   });
   it("is empty for documents without a page", () => {

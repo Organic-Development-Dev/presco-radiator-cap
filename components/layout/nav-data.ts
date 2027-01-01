@@ -1,4 +1,4 @@
-import { resolveHref } from "@/lib/links";
+import { categoryHref, resolveHref } from "@/lib/links";
 import type { Category, MenuItemData, NavLinkData } from "@/lib/types";
 
 export type NavLink = { label: string; href: string };
@@ -7,8 +7,6 @@ export type NavItem =
   | { label: string; href: string; kind: "link" }
   | { label: string; kind: "menu"; links: NavLink[] }
   | { label: string; kind: "products"; groups: NavGroup[] };
-
-const categoryHref = (slug: string) => `/product-category/${slug}/`;
 
 /**
  * Turn the flat category list into menu groups: each top-level category becomes a
