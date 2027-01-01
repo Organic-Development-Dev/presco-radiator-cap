@@ -50,7 +50,7 @@ export default async function ApplicationGuidePage({ params }: Props) {
       <div className="container-site py-10 sm:py-16">
         <header className="mb-8">
           <h1 className="heading-section">{guide.title}</h1>
-          {guide.intro && <p className="mt-2 max-w-3xl text-gray-600">{guide.intro}</p>}
+          {guide.intro && <p className="mt-2 text-gray-600">{guide.intro}</p>}
         </header>
 
         {jumpLinks.length > 1 && (

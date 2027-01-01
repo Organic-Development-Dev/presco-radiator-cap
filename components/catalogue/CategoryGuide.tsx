@@ -45,7 +45,7 @@ export function CategoryGuide({
         </section>
       ) : null}
       {questions.length > 0 && (
-        <section aria-labelledby="faq-heading" className="mt-10 max-w-3xl">
+        <section aria-labelledby="faq-heading" className="mt-10">
           <h2 id="faq-heading" className="heading-section">
             Common questions
           </h2>
