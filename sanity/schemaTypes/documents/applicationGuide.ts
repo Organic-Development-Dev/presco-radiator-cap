@@ -22,7 +22,23 @@ export const applicationGuide = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({ name: "intro", type: "text", rows: 3, group: "content", description: "Also used as the meta description." }),
-    defineField({ name: "order", type: "number", group: "content", description: "Lower numbers are listed first." }),
+    defineField({
+      name: "vehicleGroup",
+      title: "Group",
+      type: "string",
+      group: "content",
+      description: "Heading this guide is listed under on /applications/.",
+      options: {
+        list: [
+          { title: "Cars & vans", value: "cars" },
+          { title: "Trucks & commercial vehicles", value: "commercial" },
+          { title: "Tractors & farm machinery", value: "agricultural" },
+          { title: "Industrial & other", value: "other" },
+        ],
+        layout: "radio",
+      },
+    }),
+    defineField({ name: "order", type: "number", group: "content", description: "Lower numbers are listed first within a group." }),
     defineField({
       name: "sections",
       type: "array",

@@ -128,9 +128,10 @@ export const SITEMAP_QUERY = defineQuery(`{
 }`);
 
 export const APPLICATION_GUIDES_QUERY = defineQuery(`*[_type == "applicationGuide" && defined(slug.current)] | order(order asc, title asc){
-  _id, title, "slug": slug.current, intro,
+  _id, title, "slug": slug.current, intro, vehicleGroup,
   "makes": sections[defined(heading)].heading,
-  "partCount": count(sections[].parts[])
+  "partCount": count(sections[].parts[]),
+  "photos": (sections[].parts[])[defined(product->images[0].asset)][0...12]{ "image": product->images[0]{ ${imageFields} } }
 }`);
 
 export const APPLICATION_GUIDE_QUERY = defineQuery(`*[_type == "applicationGuide" && slug.current == $slug][0]{
