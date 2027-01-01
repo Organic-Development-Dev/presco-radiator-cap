@@ -61,7 +61,7 @@ export function CatalogueView({
       <div className="container-site py-8 lg:py-12">
         <header className="mb-6">
           <h1 className="heading-section">{title}</h1>
-          {intro && <p className="mt-2 max-w-3xl text-sm text-gray-600">{intro}</p>}
+          {intro && <p className="mt-2 text-sm text-gray-600">{intro}</p>}
         </header>
 
         <div className="lg:grid lg:grid-cols-[16rem_1fr] lg:gap-10">

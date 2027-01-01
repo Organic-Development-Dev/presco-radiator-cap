@@ -250,7 +250,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         {product.description?.length ? (
-          <section aria-labelledby="description-heading" className="mt-12 max-w-3xl">
+          <section aria-labelledby="description-heading" className="mt-12">
             <h2 id="description-heading" className="heading-section">
               Description
             </h2>

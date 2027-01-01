@@ -81,9 +81,7 @@ export default async function HomePage() {
       <ProductTiles heading={page?.productsHeading} tiles={page?.productTiles ?? []} />
       {page?.intro?.length ? (
         <section className="container-site overflow-hidden py-10">
-          <div className="mx-auto max-w-3xl">
-            <RichText value={page.intro} />
-          </div>
+          <RichText value={page.intro} />
         </section>
       ) : null}
       <LatestNews posts={posts} heading={page?.newsHeading} />

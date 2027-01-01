@@ -39,7 +39,7 @@ export async function PostListing({ listing }: { listing: Listing }) {
       <div className="container-site py-10 sm:py-16">
         <header className="mb-8">
           <h1 className="heading-section">{title}</h1>
-          {page?.intro && <p className="mt-2 max-w-3xl text-gray-600">{page.intro}</p>}
+          {page?.intro && <p className="mt-2 text-gray-600">{page.intro}</p>}
         </header>
         <RichText value={page?.body} className="mb-8" />
         {posts.length ? (

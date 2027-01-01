@@ -69,7 +69,7 @@ export default async function CmsPage({ params }: Props) {
     return (
       <article lang={localePage.language} dir={info?.dir ?? "ltr"} className="container-site py-10 sm:py-16">
         <h1 className="heading-section mb-8">{localePage.title}</h1>
-        <RichText value={localePage.body} className="max-w-3xl" />
+        <RichText value={localePage.body} />
         <p className="mt-10" lang="en" dir="ltr">
           <Link href="/contact-us/" className="btn-primary">
             Contact us (English)
@@ -86,8 +86,8 @@ export default async function CmsPage({ params }: Props) {
       <Breadcrumbs items={[{ label: page.title }]} />
       <article className="container-site py-10 sm:py-16">
         <PageHeader title={page.title} heroImage={page.heroImage} />
-        {page.intro && <p className="mb-8 max-w-3xl text-lg leading-relaxed text-gray-600">{page.intro}</p>}
-        <RichText value={page.body} className="max-w-none" />
+        {page.intro && <p className="mb-8 text-lg leading-relaxed text-gray-600">{page.intro}</p>}
+        <RichText value={page.body} />
         <TeamGrid heading={page.teamHeading} members={page.teamMembers} />
       </article>
     </>

@@ -89,18 +89,18 @@ function groupVideos(blocks: PortableTextBlock[]): PortableTextBlock[] {
 
 const components: PortableTextComponents = {
   block: {
-    h2: ({ children }) => <h2 className="mt-10 mb-4 max-w-3xl text-2xl font-semibold text-accent">{children}</h2>,
-    h3: ({ children }) => <h3 className="mt-8 mb-3 max-w-3xl text-xl font-semibold text-accent">{children}</h3>,
-    h4: ({ children }) => <h4 className="mt-6 mb-2 max-w-3xl text-lg font-semibold">{children}</h4>,
+    h2: ({ children }) => <h2 className="mt-10 mb-4 text-2xl font-semibold text-accent">{children}</h2>,
+    h3: ({ children }) => <h3 className="mt-8 mb-3 text-xl font-semibold text-accent">{children}</h3>,
+    h4: ({ children }) => <h4 className="mt-6 mb-2 text-lg font-semibold">{children}</h4>,
     blockquote: ({ children }) => (
-      <blockquote className="my-6 max-w-3xl border-l-4 border-accent pl-4 italic">{children}</blockquote>
+      <blockquote className="my-6 border-l-4 border-accent pl-4 italic">{children}</blockquote>
     ),
-    normal: ({ children }) => <p className="my-4 max-w-3xl leading-relaxed whitespace-pre-line">{children}</p>,
+    normal: ({ children }) => <p className="my-4 leading-relaxed whitespace-pre-line">{children}</p>,
   },
   list: {
-    bullet: ({ children }) => <ul className="my-4 max-w-3xl list-disc space-y-2 pl-6">{children}</ul>,
-    number: ({ children }) => <ol className="my-4 max-w-3xl list-decimal space-y-2 pl-6">{children}</ol>,
-    indent: ({ children }) => <ul className="my-3 max-w-3xl list-none space-y-2 pl-6 sm:pl-10 [&_ul]:my-2">{children}</ul>,
+    bullet: ({ children }) => <ul className="my-4 list-disc space-y-2 pl-6">{children}</ul>,
+    number: ({ children }) => <ol className="my-4 list-decimal space-y-2 pl-6">{children}</ol>,
+    indent: ({ children }) => <ul className="my-3 list-none space-y-2 pl-6 sm:pl-10 [&_ul]:my-2">{children}</ul>,
   },
   marks: {
     link: ({ value, children }) => {
@@ -197,7 +197,7 @@ export function RichText({ value, className }: { value: BlockContent | string | 
   if (typeof value === "string") {
     return (
       <div className={className}>
-        <p className="my-4 max-w-3xl leading-relaxed whitespace-pre-line">{value}</p>
+        <p className="my-4 leading-relaxed whitespace-pre-line">{value}</p>
       </div>
     );
   }
