@@ -33,12 +33,16 @@ export function SanityImage({ image, alt, width = 800, fallbackSrc, fill, preloa
   // Never request more pixels than the original has (fit=max already prevents upscaling).
   const loader: ImageLoader = ({ width: w, quality }) => source.width(w).quality(quality ?? 75).url();
   const aspect = image.dimensions?.aspectRatio ?? 1;
+  // A plain <img> never drops the blur placeholder after loading (only <Image> does), so on a
+  // contained photo the blurred copy stays visible in the letterbox around it. Product photos
+  // (object-contain) get no placeholder: they sit on the tile's own background instead.
+  const blur = Boolean(image.lqip) && !String(rest.className ?? "").includes("object-contain");
   const { props } = getImageProps({
     src: source.url(),
     loader,
     alt: alt ?? image.alt ?? "",
-    placeholder: image.lqip ? "blur" : "empty",
-    blurDataURL: image.lqip ?? undefined,
+    placeholder: blur ? "blur" : "empty",
+    blurDataURL: blur ? (image.lqip ?? undefined) : undefined,
     ...(fill ? { fill: true } : { width, height: Math.round(width / aspect) }),
     ...(preload ? { preload: true, fetchPriority: "high" as const } : {}),
     ...rest,
