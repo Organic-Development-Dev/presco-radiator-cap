@@ -32,7 +32,7 @@ type VideoGroup = { _type: "videoGroup"; _key: string; videos: (VideoBlock & { _
 function VideoFigure({
   value,
   className,
-  videoClassName = "mx-auto max-h-[70vh]",
+  videoClassName = "mx-auto max-h-[70vh] w-auto max-w-full",
 }: {
   value: VideoBlock;
   className?: string;
@@ -57,15 +57,113 @@ function VideoFigure({
         </div>
       ) : (
         <video
-          src={src}
+          // #t=0.1 makes mobile browsers show the first frame instead of a black box.
+          src={`${src}#t=0.1`}
           controls
           playsInline
           preload="metadata"
-          className={`block w-auto max-w-full rounded-lg bg-black shadow-sm ${videoClassName}`}
+          className={`block rounded-lg bg-black shadow-sm ${videoClassName}`}
         />
       )}
       {value.caption && <figcaption className="mt-2 text-center text-sm text-gray-500">{value.caption}</figcaption>}
     </figure>
+  );
+}
+
+type TableRow = NonNullable<TableBlock["rows"]>[number];
+
+/**
+ * A table with an image column (e.g. packaging options) reads better as one card per row:
+ * photo, the first column as the title, the rest as labelled lines. Cells keep their line breaks.
+ */
+function OptionCards({ head, rows, imageColumn }: { head: string[]; rows: TableRow[]; imageColumn: number }) {
+  const imageIndex = imageColumn - 1;
+  const columns = head.map((label, i) => ({ label, i })).filter(({ i }) => i !== imageIndex);
+  const [titleColumn, ...detailColumns] = columns;
+  return (
+    <ul className="my-8 space-y-5">
+      {rows.map((row) => (
+        <li key={row._key} className="overflow-hidden rounded-xl border border-gray-200 sm:grid sm:grid-cols-[16rem_1fr]">
+          <div className="relative aspect-[3/2] bg-surface sm:aspect-auto sm:min-h-48">
+            {row.image?.asset ? (
+              <SanityImage image={withDimensions(row.image)} alt={row.image.alt ?? ""} fill sizes="(min-width: 640px) 256px, 100vw" className="object-cover" />
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="absolute inset-0 m-auto size-16 fill-none stroke-gray-400 stroke-[1.25]">
+                <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z M3 7.5 12 12l9-4.5 M12 12v9" strokeLinejoin="round" />
+              </svg>
+            )}
+          </div>
+          <div className="p-5 sm:p-6">
+            <h3 className="text-lg font-bold text-accent">{row.cells?.[titleColumn.i]}</h3>
+            <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+              {detailColumns.map(({ label, i }) =>
+                row.cells?.[i]?.trim() ? (
+                  <div key={i}>
+                    <dt className="text-xs font-semibold tracking-wide text-gray-500 uppercase">{label}</dt>
+                    <dd className="mt-1 text-sm leading-relaxed whitespace-pre-line">{row.cells[i]}</dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Plain table on wider screens; on phones each row becomes a small card with the column names as labels. */
+function DataTable({ head, rows }: { head: string[]; rows: TableRow[] }) {
+  return (
+    <div className="my-8">
+      <div className="hidden overflow-x-auto rounded-xl border border-gray-200 sm:block">
+        <table className="min-w-full border-collapse text-sm">
+          <thead className="bg-surface text-accent">
+            <tr>
+              {head.map((cell, i) => (
+                <th key={i} scope="col" className="px-4 py-3 text-left text-xs font-semibold tracking-wide uppercase">
+                  {cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {rows.map((row) => (
+              <tr key={row._key} className="align-top">
+                {row.cells?.map((cell, i) =>
+                  i === 0 ? (
+                    <th key={i} scope="row" className="px-4 py-3 text-left font-semibold whitespace-pre-line text-ink">
+                      {cell}
+                    </th>
+                  ) : (
+                    <td key={i} className="px-4 py-3 whitespace-pre-line">
+                      {cell}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="space-y-3 sm:hidden">
+        {rows.map((row) => (
+          <li key={row._key} className="rounded-xl border border-gray-200 p-4">
+            <p className="font-semibold whitespace-pre-line text-accent">{row.cells?.[0]}</p>
+            <dl className="mt-2 space-y-1.5 text-sm">
+              {head.slice(1).map((label, i) =>
+                row.cells?.[i + 1]?.trim() ? (
+                  <div key={i} className="grid grid-cols-[minmax(6rem,40%)_1fr] gap-3">
+                    <dt className="text-gray-500">{label}</dt>
+                    <dd className="whitespace-pre-line">{row.cells[i + 1]}</dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -148,45 +246,18 @@ const components: PortableTextComponents = {
     },
     video: ({ value }: { value: VideoBlock }) => <VideoFigure value={value} className="my-8" />,
     // Consecutive videos, grouped by groupVideos() so they sit side by side.
+    // Equal portrait tiles, two across even on phones (tap for full screen).
     videoGroup: ({ value }: { value: VideoGroup }) => (
-      <div className="my-8 flex flex-wrap items-start gap-6">
+      <div className="my-8 grid max-w-3xl grid-cols-2 gap-3 sm:gap-6">
         {value.videos.map((video) => (
-          <VideoFigure key={video._key} value={video} videoClassName="h-[min(60vh,32rem)]" />
+          <VideoFigure key={video._key} value={video} videoClassName="aspect-[3/4] w-full object-contain" />
         ))}
       </div>
     ),
     table: ({ value }: { value: TableBlock }) => {
       const [head, ...rows] = value.rows ?? [];
-      if (!head) return null;
-      return (
-        <div className="my-8 overflow-x-auto">
-          <table className="min-w-full border-collapse border border-accent text-[13px] text-accent">
-            <thead>
-              <tr>
-                {head.cells?.map((cell, i) => (
-                  <th key={i} scope="col" className="border border-accent px-4 py-3 text-left font-semibold tracking-[1.5px] uppercase">
-                    {cell}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row._key}>
-                  {row.cells?.map((cell, i) => (
-                    <td key={i} className="border border-accent px-4 py-3 align-top">
-                      {value.imageColumn === i + 1 && row.image?.asset && (
-                        <SanityImage image={withDimensions(row.image)} width={160} className="h-auto w-28 max-w-none sm:w-40" sizes="160px" />
-                      )}
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      );
+      if (!head?.cells?.length) return null;
+      return value.imageColumn ? <OptionCards head={head.cells} rows={rows} imageColumn={value.imageColumn} /> : <DataTable head={head.cells} rows={rows} />;
     },
   },
 };
