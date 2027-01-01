@@ -29,7 +29,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
   const close = () => setOpen(null);
 
   return (
-    <ul ref={navRef} className="hidden items-center gap-6 lg:flex xl:gap-10">
+    <ul ref={navRef} className="hidden items-center gap-3 lg:flex xl:gap-7">
       {items.map((item) => {
         if (item.kind === "link") {
           const active = pathname === item.href;
@@ -38,7 +38,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="text-base font-semibold text-accent underline-offset-8 hover:underline aria-[current=page]:underline"
+                className="whitespace-nowrap text-sm font-semibold text-accent underline-offset-8 hover:underline aria-[current=page]:underline xl:text-base"
               >
                 {item.label}
               </Link>
@@ -71,7 +71,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
               aria-controls={panelId}
               // A click on a hover-opened menu pins it open rather than closing it.
               onClick={() => (isOpen && !open?.viaHover ? close() : show(item.label))}
-              className="flex items-center gap-1 text-base font-semibold text-accent"
+              className="flex items-center gap-0.5 whitespace-nowrap text-sm font-semibold text-accent xl:text-base"
             >
               {item.label}
               <ChevronDownIcon className={`h-5 w-5 transition-transform ${isOpen ? "rotate-180" : ""}`} />

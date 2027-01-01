@@ -32,7 +32,7 @@ export async function Header() {
           <Image src="/img/logo.png" alt={siteName} width={300} height={124} sizes="172px" loading="eager" className="h-auto w-36 sm:w-43 dark:brightness-0 dark:invert" />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-10">
+        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-7">
           <DesktopNav items={items} />
           <SearchDialog variant="desktop" />
         </nav>
