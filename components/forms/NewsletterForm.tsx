@@ -1,14 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { subscribeNewsletter, type FormState } from "@/app/actions/forms";
 import { Honeypot } from "./Honeypot";
-import { Turnstile } from "./Turnstile";
+import dynamic from "next/dynamic";
+
+// Spam check code is fetched once the visitor focuses the form (it can't be needed before).
+const Turnstile = dynamic(() => import("./Turnstile").then((m) => m.Turnstile), { ssr: false });
 
 const initialState: FormState = { status: "idle" };
 
 export function NewsletterForm({ className }: { className?: string }) {
   const [state, formAction, pending] = useActionState(subscribeNewsletter, initialState);
+  const [engaged, setEngaged] = useState(false);
 
   if (state.status === "success") {
     return (
@@ -19,7 +23,7 @@ export function NewsletterForm({ className }: { className?: string }) {
   }
 
   return (
-    <form action={formAction} className={`relative ${className ?? ""}`} noValidate>
+    <form action={formAction} onFocus={() => setEngaged(true)} onPointerDown={() => setEngaged(true)} className={`relative ${className ?? ""}`} noValidate>
       <Honeypot />
       <div className="flex gap-2">
         <label htmlFor="newsletter-email" className="sr-only">
@@ -38,7 +42,7 @@ export function NewsletterForm({ className }: { className?: string }) {
           {pending ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
-      <Turnstile quiet resetKey={state} />
+      {engaged && <Turnstile quiet startNow resetKey={state} />}
       {state.status === "error" && (
         <p role="alert" className="mt-2 text-sm text-red-200">
           {state.message}

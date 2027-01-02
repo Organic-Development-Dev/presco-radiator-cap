@@ -1,7 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
-import { EnquiryForm } from "@/components/forms/EnquiryForm";
+
+// The form (and its spam check) is downloaded when a button is first pressed, not with the page.
+const EnquiryForm = dynamic(() => import("@/components/forms/EnquiryForm").then((m) => m.EnquiryForm), {
+  ssr: false,
+  loading: () => <p className="py-8 text-center text-sm text-gray-600">Loading…</p>,
+});
 
 type Kind = "enquiry" | "order";
 

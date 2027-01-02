@@ -48,10 +48,13 @@ function loadTurnstile(): Promise<TurnstileApi> {
 export function Turnstile({
   resetKey,
   quiet = false,
+  startNow = false,
 }: {
   resetKey?: unknown;
   /** Show the widget only if Cloudflare needs the visitor to interact (no space reserved). */
   quiet?: boolean;
+  /** Load straight away: the visitor is already using the form (it was mounted on their interaction). */
+  startNow?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -74,14 +77,15 @@ export function Turnstile({
         })
         .catch((err) => console.error(err));
     };
-    events.forEach((type) => target.addEventListener(type, start, { passive: true }));
+    if (startNow) start();
+    else events.forEach((type) => target.addEventListener(type, start, { passive: true }));
     return () => {
       cancelled = true;
       events.forEach((type) => target.removeEventListener(type, start));
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [quiet]);
+  }, [quiet, startNow]);
 
   useEffect(() => {
     if (resetKey !== undefined && widgetId.current) window.turnstile?.reset(widgetId.current);

@@ -1,66 +1,36 @@
 "use client";
 
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { loadGa, OPEN_COOKIE_SETTINGS, readConsent, saveConsent, stopGa, type Consent } from "@/lib/analytics";
+import { OPEN_COOKIE_SETTINGS } from "@/lib/consent-events";
+
+// The banner and the analytics code are fetched only after the page has loaded, so they never
+// compete with the page's own content (they're not needed to show it).
+const CookieBanner = dynamic(() => import("./CookieBanner"), { ssr: false });
 
 /**
- * Cookie banner for Google Analytics. Accept and Reject are equally easy; nothing from Google loads
- * before Accept. Fixed to the bottom of the screen so it never moves the page (no layout shift),
- * and kept short so it never becomes the page's largest element (LCP).
+ * Loads the cookie banner (and Google Analytics, if already accepted) once the page has finished
+ * loading and the browser is idle. Nothing from Google loads before Accept.
  */
 export function CookieConsent({ gaId }: { gaId?: string }) {
-  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [openNow, setOpenNow] = useState(false);
 
   useEffect(() => {
     if (!gaId) return;
-    const c = readConsent();
-    if (c === "granted") {
-      // Load once the page has finished loading, re-reading consent in case it changed meanwhile.
-      const load = () => readConsent() === "granted" && loadGa(gaId);
-      const go = () => ("requestIdleCallback" in window ? window.requestIdleCallback(load) : setTimeout(load, 200));
-      if (document.readyState === "complete") go();
-      else window.addEventListener("load", go, { once: true });
-    }
-    const ask = c === null ? setTimeout(() => setOpen(true), 0) : undefined;
-    const reopen = () => setOpen(true);
-    window.addEventListener(OPEN_COOKIE_SETTINGS, reopen);
-    return () => {
-      clearTimeout(ask);
-      window.removeEventListener(OPEN_COOKIE_SETTINGS, reopen);
+    const go = () => ("requestIdleCallback" in window ? window.requestIdleCallback(() => setReady(true)) : setTimeout(() => setReady(true), 200));
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    // "Cookie settings" clicked before the banner code arrived: load it now (it then opens itself).
+    const early = () => {
+      setOpenNow(true);
+      setReady(true);
     };
+    window.addEventListener(OPEN_COOKIE_SETTINGS, early, { once: true });
+    return () => window.removeEventListener(OPEN_COOKIE_SETTINGS, early);
   }, [gaId]);
 
-  if (!gaId || !open) return null;
-  const choose = (c: Consent) => {
-    saveConsent(c);
-    if (c === "granted") loadGa(gaId);
-    else stopGa();
-    setOpen(false);
-  };
-  const btn = "min-h-10 rounded-full px-4 text-sm font-semibold";
-  return (
-    <div
-      role="dialog"
-      aria-label="Cookies"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-gray-200 bg-surface px-4 py-3 text-ink shadow-2xl"
-    >
-      <p className="text-xs text-body">
-        We&rsquo;d like to use Google Analytics cookies to see how the site is used. No advertising cookies.{" "}
-        <Link href="/privacy-policy/" className="underline">
-          Privacy policy
-        </Link>
-      </p>
-      <div className="ml-auto flex gap-2">
-        <button type="button" onClick={() => choose("granted")} className={`${btn} bg-primary text-white hover:opacity-90`}>
-          Accept
-        </button>
-        <button type="button" onClick={() => choose("denied")} className={`${btn} border border-gray-300 hover:border-accent`}>
-          Reject
-        </button>
-      </div>
-    </div>
-  );
+  return gaId && ready ? <CookieBanner gaId={gaId} openNow={openNow} /> : null;
 }
 
 /** Footer link that reopens the banner. */
