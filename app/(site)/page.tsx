@@ -13,7 +13,7 @@ import { getSiteSettings } from "@/lib/settings";
 import { SITE_NAME } from "@/lib/site";
 import type { HomePage as HomePageData, PostCard, Testimonial } from "@/lib/types";
 import { sanityFetch } from "@/sanity/lib/fetch";
-import { urlFor } from "@/sanity/lib/image";
+import { displayUrlFor } from "@/sanity/lib/image";
 import { HOME_PAGE_QUERY, POSTS_QUERY } from "@/sanity/lib/queries";
 
 const getHomePage = cache(async (): Promise<HomePageData> => {
@@ -57,10 +57,10 @@ export default async function HomePage() {
   const slides: CarouselSlide[] = (page?.heroSlides ?? []).map((slide) => ({
     key: slide._key,
     // Desktop: the banner at its own shape, uncropped (banners carry text near their edges).
-    src: urlFor(slide.image).width(2000).url(),
+    src: displayUrlFor(slide.image).width(2000).url(),
     // Phones (5:3): the dedicated phone image if there is one, otherwise the wide banner cropped
     // around its hotspot (set the hotspot on the text in the Studio).
-    mobileSrc: urlFor(slide.mobileImage?.asset ? slide.mobileImage : slide.image)
+    mobileSrc: displayUrlFor(slide.mobileImage?.asset ? slide.mobileImage : slide.image)
       .width(1200)
       .height(720)
       .fit("crop")
