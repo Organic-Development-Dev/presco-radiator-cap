@@ -42,9 +42,9 @@ curl -sI "https://images.presco-radiator-caps.com$P" | grep -i cf-cache-status  
 - TLS error: check the certificate covers `images.` (Universal SSL covers one subdomain level).
 - MISS every time: the Cache Rule isn't applying.
 
-## Switch on / roll back
+## On by default / roll back
 
-Vercel -> Settings -> Environment Variables (Production and Preview):
-`NEXT_PUBLIC_IMAGE_CDN_HOST=images.presco-radiator-caps.com`, then redeploy (the value is
-inlined at build time). Roll back: delete the variable and redeploy. The DNS record and rules
-can stay; they do nothing unused. The CSP (`next.config.ts`) already allows the host.
+The proxy host is the default in `sanity/lib/image.ts` (switched on 2027-01-02 after the checks
+above passed). To bypass it: Vercel -> Settings -> Environment Variables,
+`NEXT_PUBLIC_IMAGE_CDN_HOST=cdn.sanity.io` (Production and Preview), then redeploy (the value is
+inlined at build time). The CSP (`next.config.ts`) allows both hosts.
