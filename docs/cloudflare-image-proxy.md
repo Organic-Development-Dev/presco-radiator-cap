@@ -24,11 +24,9 @@ which every current browser supports, and each format gets its own cache entry.
 ## Cloudflare setup (dashboard, zone presco-radiator-caps.com)
 
 1. **DNS** -> Records -> Add: `CNAME` `images` -> `cdn.sanity.io`, **Proxied** (orange cloud).
-2. **Rules -> Origin Rules** -> Create: If `Hostname equals images.presco-radiator-caps.com`,
-   then **Host Header** -> Rewrite to `cdn.sanity.io`. (Sanity routes by Host; without this
-   it returns 404.) Leave **SNI** as the origin hostname / rewrite it to `cdn.sanity.io` too if
-   the dashboard offers it.
-3. **Rules -> Cache Rules** -> Create: If `Hostname equals images.presco-radiator-caps.com`,
+   No Origin Rule is needed (they aren't on the free plan anyway): Sanity's CDN serves images
+   whatever Host header arrives (tested 2027-01-02).
+2. **Rules -> Cache Rules** -> Create: If `Hostname equals images.presco-radiator-caps.com`,
    then Eligible for cache; Edge TTL: **Ignore cache-control header and use this TTL** -> 1 month;
    Browser TTL: respect origin; cache key: keep the query string (default). The `w`, `h`, `fm`,
    `rect` parameters are the variant.
@@ -41,7 +39,7 @@ curl -sI "https://images.presco-radiator-caps.com$P" | grep -iE 'HTTP|content-ty
 curl -sI "https://images.presco-radiator-caps.com$P" | grep -i cf-cache-status   # expect HIT
 ```
 
-- 404: the Origin Rule is missing. TLS error: check the certificate covers `images.`.
+- TLS error: check the certificate covers `images.` (Universal SSL covers one subdomain level).
 - MISS every time: the Cache Rule isn't applying.
 
 ## Switch on / roll back
