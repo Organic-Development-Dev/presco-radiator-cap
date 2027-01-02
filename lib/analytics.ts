@@ -87,4 +87,4 @@ export function track(event: string, params: Record<string, string | number | un
 }
 
 /** Fired by the footer's "Cookie settings" link to reopen the banner. */
-export const OPEN_COOKIE_SETTINGS = "presco:cookie-settings";
+export { OPEN_COOKIE_SETTINGS } from "./consent-events";

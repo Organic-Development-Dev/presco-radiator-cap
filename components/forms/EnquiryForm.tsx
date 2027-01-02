@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useId } from "react";
 import { submitEnquiry, type FormState } from "@/app/actions/forms";
-import { track } from "@/lib/analytics";
 import { ENQUIRY_TYPES } from "@/lib/enquiry";
 import { Honeypot } from "./Honeypot";
 import { Turnstile } from "./Turnstile";
@@ -34,7 +33,8 @@ export function EnquiryForm({ kind, productId, productTitle, submitLabel = "Send
   const id = useId();
   useEffect(() => {
     // GA4 key event; does nothing unless the visitor accepted analytics cookies.
-    if (state.status === "success") track("generate_lead", { form: kind });
+    // Analytics code is loaded only when needed (it sends nothing without consent).
+    if (state.status === "success") void import("@/lib/analytics").then(({ track }) => track("generate_lead", { form: kind }));
   }, [state.status, kind]);
   const err = (field: string) => state.fieldErrors?.[field]?.[0];
   // React resets the form after every action, so refill it from what the server echoed back.
