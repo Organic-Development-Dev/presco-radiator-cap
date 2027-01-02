@@ -11,12 +11,12 @@ const builder = createImageUrlBuilder({ projectId, dataset });
 export const urlFor = (source: SanityImageSource) => builder.image(source).auto("format").fit("max");
 
 /**
- * Optional Cloudflare-proxied hostname for images shown on the site, e.g.
- * `images.presco-radiator-caps.com` (docs/cloudflare-image-proxy.md). Served from the site's own
- * domain, the browser can reuse its Cloudflare connection, and Cloudflare caches every image.
- * Unset to fall straight back to cdn.sanity.io.
+ * Hostname for images shown on the site: `images.presco-radiator-caps.com`, a Cloudflare-proxied
+ * alias of cdn.sanity.io (docs/cloudflare-image-proxy.md). Served from the site's own domain,
+ * the browser can reuse its Cloudflare connection, and Cloudflare caches every image.
+ * Set NEXT_PUBLIC_IMAGE_CDN_HOST=cdn.sanity.io (and redeploy) to bypass the proxy.
  */
-export const IMAGE_CDN_HOST = process.env.NEXT_PUBLIC_IMAGE_CDN_HOST?.trim() || "cdn.sanity.io";
+export const IMAGE_CDN_HOST = process.env.NEXT_PUBLIC_IMAGE_CDN_HOST?.trim() || "images.presco-radiator-caps.com";
 const proxied = IMAGE_CDN_HOST !== "cdn.sanity.io";
 const displayBuilder = proxied ? builder.withOptions({ baseUrl: `https://${IMAGE_CDN_HOST}` }) : builder;
 
