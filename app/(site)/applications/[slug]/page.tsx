@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SanityImage } from "@/components/SanityImage";
 import { buildMetadata } from "@/lib/metadata";
 import { getPage } from "@/lib/pages";
+import { getSiteSettings } from "@/lib/settings";
+import { SITE_NAME } from "@/lib/site";
 import { isPressure, looksLikeCode, oeReference, partPressure, splitList } from "@/lib/application-parts";
 import { PLACEHOLDER_PRODUCT_IMAGE } from "@/lib/site";
 import { slugify } from "@/lib/slugify";
@@ -28,12 +30,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = await getGuide(slug);
   if (!guide) return {};
   const makes = guide.sections?.map((s) => s.heading).filter(Boolean).join(", ");
+  const siteName = (await getSiteSettings())?.siteName || SITE_NAME;
   return buildMetadata({
     // Don't repeat "Applications" when the guide title already says it (keeps titles shorter).
     title: guide.seo?.title || (/applications/i.test(guide.title) ? guide.title : `${guide.title} – Radiator Cap Applications`),
     seo: guide.seo,
     path: `/applications/${guide.slug}/`,
-    fallbackDescription: guide.intro || (makes ? `Presco radiator, fuel and oil caps for ${makes}: part numbers, pressures and OE references.` : undefined),
+    fallbackDescription:
+      guide.intro || (makes ? `${siteName} radiator, fuel and oil caps for ${makes}: part numbers, pressures and OE references.` : undefined),
     modifiedTime: guide._updatedAt,
   });
 }
@@ -69,10 +73,10 @@ export default async function ApplicationGuidePage({ params }: Props) {
                 <li key={s._key} className="shrink-0">
                   <a
                     href={`#${slugify(s.heading!)}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-primary hover:text-white"
+                    className="group inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-accent hover:border-accent hover:bg-primary hover:text-white"
                   >
                     {s.heading}
-                    <span className="text-xs opacity-60">{s.parts?.length}</span>
+                    <span className="text-xs text-gray-600 group-hover:text-white">{s.parts?.length}</span>
                   </a>
                 </li>
               ))}

@@ -105,7 +105,7 @@ function CheckboxGroup({
                   className="size-4 shrink-0 accent-primary"
                 />
                 <span className="flex-1">{option.label}</span>
-                <span className="text-xs tabular-nums text-gray-500">{option.count}</span>
+                <span className="text-xs tabular-nums text-gray-600">{option.count}</span>
               </label>
             </li>
           );

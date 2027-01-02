@@ -120,7 +120,7 @@ export const POST_QUERY = defineQuery(`*[_type == "post" && (slug.current == $sl
 export const SITEMAP_QUERY = defineQuery(`{
   "home": *[_id == "homePage"][0]._updatedAt,
   "products": *[_type == "product" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
-  "categories": *[_type == "productCategory" && defined(slug.current) && hidden != true && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
+  "categories": *[_type == "productCategory" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
   "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, "kind": coalesce(kind, "news"), _updatedAt },
   "pages": *[_type == "page" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },
   "guides": *[_type == "applicationGuide" && defined(slug.current) && seo.noIndex != true]{ "slug": slug.current, _updatedAt },

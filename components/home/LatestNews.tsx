@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { PostDate } from "@/components/content/PostDate";
 import { postHref } from "@/lib/links";
 import { BrandPlaceholder } from "@/components/BrandPlaceholder";
 import { SanityImage } from "@/components/SanityImage";
 import type { PostCard } from "@/lib/types";
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** Latest news cards. Horizontal scroll-snap row on mobile, grid from `sm` up. */
 export function LatestNews({ posts, heading }: { posts: PostCard[]; heading?: string | null }) {
@@ -25,7 +25,7 @@ export function LatestNews({ posts, heading }: { posts: PostCard[]; heading?: st
                     image={post.mainImage}
                     alt=""
                     fill
-                    sizes="(min-width: 640px) 33vw, 80vw"
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 80vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
@@ -38,11 +38,7 @@ export function LatestNews({ posts, heading }: { posts: PostCard[]; heading?: st
                 </div>
               </div>
               <h3 className="mt-3 font-semibold text-ink group-hover:text-accent">{post.title}</h3>
-              {post.publishedAt && (
-                <time dateTime={post.publishedAt} className="text-xs text-gray-500">
-                  {dateFormat.format(new Date(post.publishedAt))}
-                </time>
-              )}
+              <PostDate date={post.publishedAt} className="text-xs text-gray-500" />
             </Link>
           </li>
         ))}

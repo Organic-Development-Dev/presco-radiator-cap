@@ -19,14 +19,17 @@ export async function sanityFetch<const Q extends string>({
   query,
   params = {},
   tags,
+  noStore = false,
 }: {
   query: Q;
   params?: QueryParams;
   tags: string[];
+  /** Skip the Data Cache, for queries with unbounded inputs (free-text search) that would fill it. */
+  noStore?: boolean;
 }): Promise<ClientReturn<Q, unknown>> {
   return client.fetch(
     query,
     params,
-    DEV ? { cache: "no-store", useCdn: false } : { cache: "force-cache", next: { tags: ["sanity", ...tags] } },
+    DEV || noStore ? { cache: "no-store", useCdn: !DEV } : { cache: "force-cache", next: { tags: ["sanity", ...tags] } },
   );
 }

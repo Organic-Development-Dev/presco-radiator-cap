@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { subscribeNewsletter, type FormState } from "@/app/actions/forms";
 import { Honeypot } from "./Honeypot";
+import { Turnstile } from "./Turnstile";
 
 const initialState: FormState = { status: "idle" };
 
@@ -37,6 +38,7 @@ export function NewsletterForm({ className }: { className?: string }) {
           {pending ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
+      <Turnstile quiet resetKey={state} />
       {state.status === "error" && (
         <p role="alert" className="mt-2 text-sm text-red-200">
           {state.message}
