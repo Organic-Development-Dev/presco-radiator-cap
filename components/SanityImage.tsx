@@ -1,6 +1,6 @@
 import Image, { getImageProps, type ImageLoader, type ImageProps } from "next/image";
 import { preload as preloadResource } from "react-dom";
-import { urlFor } from "@/sanity/lib/image";
+import { displayUrlFor } from "@/sanity/lib/image";
 import type { SanityImage as SanityImageType } from "@/lib/types";
 
 type Props = Omit<ImageProps, "src" | "alt" | "width" | "height" | "loader"> & {
@@ -29,7 +29,7 @@ export function SanityImage({ image, alt, width = 800, fallbackSrc, fill, preloa
     );
   }
 
-  const source = urlFor(image);
+  const source = displayUrlFor(image);
   // Never request more pixels than the original has (fit=max already prevents upscaling).
   const loader: ImageLoader = ({ width: w, quality }) => source.width(w).quality(quality ?? 75).url();
   const aspect = image.dimensions?.aspectRatio ?? 1;
