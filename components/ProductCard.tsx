@@ -1,9 +1,18 @@
 import Link from "next/link";
+import { ScrollSlider } from "./catalogue/ScrollSlider";
 import { SanityImage } from "./SanityImage";
 import { PLACEHOLDER_PRODUCT_IMAGE } from "@/lib/site";
 import type { ProductCard as ProductCardType } from "@/lib/types";
 
-export function ProductCard({ product, preload = false }: { product: ProductCardType; preload?: boolean }) {
+export function ProductCard({
+  product,
+  preload = false,
+  sizes = "(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw",
+}: {
+  product: ProductCardType;
+  preload?: boolean;
+  sizes?: string;
+}) {
   return (
     <Link
       href={`/product/${product.slug}/`}
@@ -17,8 +26,8 @@ export function ProductCard({ product, preload = false }: { product: ProductCard
           fallbackSrc={PLACEHOLDER_PRODUCT_IMAGE}
           fill
           preload={preload}
-          // 4 columns beside the 16rem filter sidebar on desktop (~240px), 3 on tablets, 2 on phones.
-          sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+          // Default: 4 columns beside the 16rem filter sidebar on desktop (~240px), 3 on tablets, 2 on phones.
+          sizes={sizes}
           className="object-contain transition-transform group-hover:scale-105"
         />
       </div>
@@ -46,5 +55,26 @@ export function ProductGrid({ products, preloadCount = 0 }: { products: ProductC
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * One-row slider of product cards (related products). Phones show two cards and a third of the
+ * next, tablets three and a third, so it's clear there's more to swipe; desktops show four with
+ * previous/next buttons.
+ */
+export function ProductSlider({ products, label }: { products: ProductCardType[]; label: string }) {
+  if (!products.length) return null;
+  return (
+    <ScrollSlider label={label}>
+      {products.map((product) => (
+        <li
+          key={product._id}
+          className="w-[calc((100%-1rem)/2.333)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3.333)] lg:w-[calc((100%-4.5rem)/4)]"
+        >
+          <ProductCard product={product} sizes="(min-width: 1024px) 280px, (min-width: 640px) 28vw, 40vw" />
+        </li>
+      ))}
+    </ScrollSlider>
   );
 }
