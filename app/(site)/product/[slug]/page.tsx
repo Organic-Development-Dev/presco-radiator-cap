@@ -7,7 +7,7 @@ import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductEnquiryButtons } from "@/components/catalogue/ProductEnquiryButtons";
 import { ProductGallery } from "@/components/catalogue/ProductGallery";
-import { ProductGrid } from "@/components/ProductCard";
+import { ProductSlider } from "@/components/ProductCard";
 import { RichText } from "@/components/RichText";
 import { ORGANIZATION_ID } from "@/components/SiteJsonLd";
 import { categoryHref } from "@/lib/links";
@@ -264,7 +264,7 @@ export default async function ProductPage({ params }: Props) {
             <h2 id="related-heading" className="heading-section mb-6 text-center">
               Related products
             </h2>
-            <ProductGrid products={related} />
+            <ProductSlider products={related} label="Related products" />
           </section>
         )}
       </div>
